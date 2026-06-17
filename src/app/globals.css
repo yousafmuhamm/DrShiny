@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* ----------------------------------------------------------------------------
+   Dr. Shiny design system (Tailwind v4 CSS-first config)
+   - Deep navy / near-black backgrounds for hero, services, footer
+   - Bright cyan/teal accent reserved for headlines, icons, buttons, links
+   - Light off-white cards break up the dark sections
+---------------------------------------------------------------------------- */
+@theme {
+  /* Navy scale */
+  --color-navy-950: #060d14;
+  --color-navy-900: #0a1620;
+  --color-navy-850: #0d1c28;
+  --color-navy-800: #102330;
+  --color-navy-700: #16303f;
+  --color-navy-600: #1e4254;
+
+  /* Teal / cyan accent scale */
+  --color-teal-300: #66d4e2;
+  --color-teal-400: #38c4d6;
+  --color-teal-500: #1fb6c9;
+  --color-teal-600: #1697a8;
+  --color-teal-700: #137e8c;
+
+  /* Neutrals for light sections */
+  --color-cloud: #f5f8fa;
+  --color-cloud-200: #e6edf1;
+
+  /* Fonts (wired to next/font CSS variables in layout.tsx) */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Smooth-scroll anchor nav with sticky-header offset */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background: var(--color-navy-900);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Display headings: condensed, bold */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Subtle water-droplet glow texture for dark sections */
+.bg-droplets {
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(31, 182, 201, 0.08) 0, transparent 25%),
+    radial-gradient(circle at 80% 20%, rgba(31, 182, 201, 0.06) 0, transparent 22%),
+    radial-gradient(circle at 65% 80%, rgba(255, 255, 255, 0.04) 0, transparent 20%);
+}
+
+/* Custom focus-visible ring for keyboard accessibility */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-teal-400);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+/* Fade-in helper */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.5s ease both;
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Before car detailing example">
+  <defs>
+    <linearGradient id="sky2false" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2024"/><stop offset="1" stop-color="#15171a"/>
+    </linearGradient>
+    <linearGradient id="body2false" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b6066"/><stop offset="1" stop-color="#3c4045"/>
+    </linearGradient>
+    <radialGradient id="glow2false" cx="0.5" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="rgba(255,255,255,0.04)"/>
+      <stop offset="1" stop-color="transparent"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky2false)"/>
+  <rect width="800" height="600" fill="url(#glow2false)"/>
+  <rect y="432" width="800" height="168.00000000000003" fill="#16181b"/>
+  <!-- car body -->
+  <g>
+    <path d="M140 372 C170 264 250 228 330 228
+             L470 228 C560 228 620 276 670 360
+             L680 396 L120 396 Z" fill="url(#body2false)"/>
+    <path d="M300 240 L455 240 C500 240 525 270 545 312
+             L300 312 Z" fill="#7d8489" opacity="0.85"/>
+    <path d="M300 240 L300 312 L250 312
+             C255 270 275 245.99999999999997 300 240 Z" fill="#7d8489" opacity="0.7"/>
+    <!-- shine streak -->
+    
+    <!-- wheels -->
+    <circle cx="245" cy="396" r="42" fill="#0c0e10"/>
+    <circle cx="245" cy="396" r="20" fill="#6b7176"/>
+    <circle cx="560" cy="396" r="42" fill="#0c0e10"/>
+    <circle cx="560" cy="396" r="20" fill="#6b7176"/>
+  </g>
+  <circle cx="643" cy="413" r="0.8" fill="#2b2620" opacity="0.5"/><circle cx="592" cy="295" r="0.5" fill="#2b2620" opacity="0.5"/><circle cx="547" cy="287" r="1.9" fill="#2b2620" opacity="0.5"/><circle cx="533" cy="270" r="1.7" fill="#2b2620" opacity="0.5"/><circle cx="467" cy="382" r="2.1" fill="#2b2620" opacity="0.5"/><circle cx="185" cy="276" r="2.0" fill="#2b2620" opacity="0.5"/><circle cx="771" cy="349" r="1.9" fill="#2b2620" opacity="0.5"/><circle cx="300" cy="401" r="1.8" fill="#2b2620" opacity="0.5"/><circle cx="267" cy="310" r="1.7" fill="#2b2620" opacity="0.5"/><circle cx="202" cy="389" r="1.0" fill="#2b2620" opacity="0.5"/><circle cx="650" cy="381" r="2.4" fill="#2b2620" opacity="0.5"/><circle cx="224" cy="223" r="1.3" fill="#2b2620" opacity="0.5"/><circle cx="517" cy="272" r="1.2" fill="#2b2620" opacity="0.5"/><circle cx="723" cy="335" r="1.0" fill="#2b2620" opacity="0.5"/><circle cx="359" cy="319" r="2.1" fill="#2b2620" opacity="0.5"/><circle cx="674" cy="388" r="1.1" fill="#2b2620" opacity="0.5"/><circle cx="645" cy="342" r="1.8" fill="#2b2620" opacity="0.5"/><circle cx="10" cy="307" r="2.3" fill="#2b2620" opacity="0.5"/><circle cx="208" cy="326" r="1.4" fill="#2b2620" opacity="0.5"/><circle cx="459" cy="413" r="2.2" fill="#2b2620" opacity="0.5"/><circle cx="396" cy="368" r="2.1" fill="#2b2620" opacity="0.5"/><circle cx="673" cy="399" r="0.5" fill="#2b2620" opacity="0.5"/><circle cx="488" cy="311" r="1.0" fill="#2b2620" opacity="0.5"/><circle cx="347" cy="230" r="1.6" fill="#2b2620" opacity="0.5"/><circle cx="425" cy="395" r="1.5" fill="#2b2620" opacity="0.5"/><circle cx="772" cy="412" r="2.2" fill="#2b2620" opacity="0.5"/><circle cx="592" cy="303" r="1.7" fill="#2b2620" opacity="0.5"/><circle cx="714" cy="227" r="1.4" fill="#2b2620" opacity="0.5"/><circle cx="362" cy="310" r="1.6" fill="#2b2620" opacity="0.5"/><circle cx="40" cy="406" r="2.4" fill="#2b2620" opacity="0.5"/><circle cx="701" cy="298" r="2.0" fill="#2b2620" opacity="0.5"/><circle cx="766" cy="233" r="2.3" fill="#2b2620" opacity="0.5"/><circle cx="331" cy="415" r="1.4" fill="#2b2620" opacity="0.5"/><circle cx="30" cy="377" r="0.6" fill="#2b2620" opacity="0.5"/><circle cx="359" cy="413" r="2.3" fill="#2b2620" opacity="0.5"/><circle cx="745" cy="224" r="2.4" fill="#2b2620" opacity="0.5"/><circle cx="314" cy="409" r="1.3" fill="#2b2620" opacity="0.5"/><circle cx="52" cy="222" r="0.6" fill="#2b2620" opacity="0.5"/><circle cx="781" cy="351" r="1.4" fill="#2b2620" opacity="0.5"/><circle cx="628" cy="356" r="2.4" fill="#2b2620" opacity="0.5"/><circle cx="772" cy="305" r="1.3" fill="#2b2620" opacity="0.5"/><circle cx="17" cy="229" r="0.6" fill="#2b2620" opacity="0.5"/><circle cx="758" cy="329" r="2.5" fill="#2b2620" opacity="0.5"/><circle cx="7" cy="274" r="2.1" fill="#2b2620" opacity="0.5"/><circle cx="523" cy="320" r="2.4" fill="#2b2620" opacity="0.5"/><circle cx="546" cy="397" r="0.5" fill="#2b2620" opacity="0.5"/><circle cx="341" cy="419" r="2.4" fill="#2b2620" opacity="0.5"/><circle cx="37" cy="346" r="0.5" fill="#2b2620" opacity="0.5"/><circle cx="438" cy="392" r="1.8" fill="#2b2620" opacity="0.5"/><circle cx="215" cy="376" r="1.9" fill="#2b2620" opacity="0.5"/><circle cx="399" cy="332" r="1.4" fill="#2b2620" opacity="0.5"/><circle cx="710" cy="335" r="0.6" fill="#2b2620" opacity="0.5"/><circle cx="797" cy="258" r="1.6" fill="#2b2620" opacity="0.5"/><circle cx="502" cy="405" r="1.0" fill="#2b2620" opacity="0.5"/><circle cx="688" cy="375" r="1.5" fill="#2b2620" opacity="0.5"/><circle cx="625" cy="301" r="2.3" fill="#2b2620" opacity="0.5"/><circle cx="449" cy="406" r="2.5" fill="#2b2620" opacity="0.5"/><circle cx="459" cy="341" r="1.8" fill="#2b2620" opacity="0.5"/><circle cx="151" cy="334" r="2.2" fill="#2b2620" opacity="0.5"/><circle cx="740" cy="395" r="2.1" fill="#2b2620" opacity="0.5"/>
+  <circle cx="416" cy="5" r="1.8" fill="#9fe6f0" opacity="0.18"/><circle cx="269" cy="393" r="3.1" fill="#9fe6f0" opacity="0.18"/><circle cx="711" cy="409" r="3.0" fill="#9fe6f0" opacity="0.18"/><circle cx="104" cy="256" r="1.3" fill="#9fe6f0" opacity="0.18"/><circle cx="7" cy="27" r="2.6" fill="#9fe6f0" opacity="0.18"/><circle cx="569" cy="328" r="1.7" fill="#9fe6f0" opacity="0.18"/>
+  
+  <!-- reflection -->
+  <path d="M120 396 L680 396 L640 480 L160 480 Z"
+        fill="#4a4f55" opacity="0.12"/>
+</svg>
