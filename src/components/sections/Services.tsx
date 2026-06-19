@@ -71,8 +71,10 @@ export default function Services() {
             return (
               <article
                 key={service.id}
-                className={`relative flex flex-col rounded-2xl bg-navy-900 p-7 text-white shadow-xl shadow-black/10 ring-1 ring-white/5 ${
-                  service.popular ? "lg:-translate-y-3 ring-teal-500/40" : ""
+                className={`group relative flex flex-col rounded-2xl bg-navy-900 p-7 text-white shadow-xl shadow-black/10 ring-1 ring-white/5 transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-2xl hover:shadow-black/40 hover:ring-teal-500/40 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                  service.popular
+                    ? "ring-teal-500/40 lg:-translate-y-3 lg:hover:-translate-y-5"
+                    : ""
                 }`}
               >
                 {service.popular && (
@@ -81,7 +83,7 @@ export default function Services() {
                   </span>
                 )}
 
-                <span className="grid h-14 w-14 place-items-center rounded-full border border-teal-500/40 bg-teal-500/10 text-teal-400">
+                <span className="grid h-14 w-14 place-items-center rounded-full border border-teal-500/40 bg-teal-500/10 text-teal-400 transition-colors duration-300 group-hover:border-teal-500/60 group-hover:bg-teal-500/20">
                   <Icon className="h-7 w-7" />
                 </span>
 
@@ -106,7 +108,7 @@ export default function Services() {
                 </ul>
 
                 <div className="mt-7">
-                  <Button href="#contact" className="w-full">
+                  <Button href="/book" className="w-full">
                     Book Now
                   </Button>
                 </div>

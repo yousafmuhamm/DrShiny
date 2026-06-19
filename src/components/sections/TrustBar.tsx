@@ -23,9 +23,9 @@ export default function TrustBar() {
             return (
               <li
                 key={item.title}
-                className="flex flex-col items-center text-center lg:px-4"
+                className="group flex flex-col items-center text-center lg:px-4"
               >
-                <span className="grid h-14 w-14 place-items-center rounded-full bg-teal-500 text-white">
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-teal-500 text-white shadow-lg shadow-teal-500/25 transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
                   <Icon className="h-7 w-7" />
                 </span>
                 <h3 className="font-display mt-4 text-sm font-bold uppercase tracking-wide text-navy-900">

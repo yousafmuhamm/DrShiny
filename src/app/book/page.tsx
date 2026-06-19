@@ -1,0 +1,52 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import Logo from "@/components/Logo";
+import Footer from "@/components/sections/Footer";
+import BookingFlow from "@/components/booking/BookingFlow";
+import { site } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Book Now",
+  description: `Book a mobile car wash or detailing appointment with ${site.name} in ${site.city}. Pick a time, choose your service, and reserve in minutes.`,
+};
+
+export default function BookPage() {
+  return (
+    <>
+      <header className="border-b border-white/10 bg-navy-900">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+          <Link href="/" aria-label="Dr. Shiny home">
+            <Logo />
+          </Link>
+          <Link
+            href="/#services"
+            className="font-display text-xs font-semibold uppercase tracking-wide text-white/70 transition-colors hover:text-teal-300"
+          >
+            ← Back to site
+          </Link>
+        </div>
+      </header>
+
+      <main className="bg-droplets min-h-[70vh] bg-navy-900 py-12 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-10 text-center">
+            <p className="font-display text-sm font-semibold uppercase tracking-[0.2em] text-teal-400">
+              Book in 3 steps
+            </p>
+            <h1 className="font-display mt-3 text-3xl font-extrabold uppercase leading-tight text-white sm:text-4xl">
+              Reserve your detail
+            </h1>
+            <p className="mx-auto mt-3 max-w-md text-white/70">
+              Your card is authorized now and only charged once we confirm your
+              time — no surprises.
+            </p>
+          </div>
+
+          <BookingFlow />
+        </div>
+      </main>
+
+      <Footer />
+    </>
+  );
+}

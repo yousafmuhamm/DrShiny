@@ -1,21 +1,9 @@
 import BeforeAfterSlider from "@/components/BeforeAfterSlider";
 
 const pairs = [
-  {
-    label: "Red sports sedan exterior",
-    beforeSrc: "/gallery/before-1.svg",
-    afterSrc: "/gallery/after-1.svg",
-  },
-  {
-    label: "Blue family SUV",
-    beforeSrc: "/gallery/before-2.svg",
-    afterSrc: "/gallery/after-2.svg",
-  },
-  {
-    label: "Graphite luxury coupe",
-    beforeSrc: "/gallery/before-3.svg",
-    afterSrc: "/gallery/after-3.svg",
-  },
+  { label: "Sedan exterior detail" },
+  { label: "Family SUV interior & exterior" },
+  { label: "Luxury coupe full detail" },
 ];
 
 export default function Gallery() {
@@ -33,8 +21,8 @@ export default function Gallery() {
             See the transformation
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-white/70">
-            Drag the slider on each photo to reveal the before and after.
-            Real results from real {`Dr. Shiny`} jobs.
+            Drag the slider to reveal each before and after — ready to swap for
+            photos from real {`Dr. Shiny`} jobs.
           </p>
         </div>
 

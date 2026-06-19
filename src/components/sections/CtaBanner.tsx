@@ -6,8 +6,8 @@ export default function CtaBanner() {
     <section className="bg-navy-950 px-4 py-14 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl rounded-2xl bg-cloud p-6 shadow-xl shadow-black/30 sm:p-8">
         <div className="flex flex-col items-center gap-6 text-center md:flex-row md:items-center md:gap-8 md:text-left">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-teal-500/10 text-teal-600">
-            <CalendarIcon className="h-9 w-9" />
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-teal-500 text-white shadow-lg shadow-teal-500/25">
+            <CalendarIcon className="h-8 w-8" />
           </span>
           <div className="md:flex-1">
             <p className="font-display text-sm font-semibold uppercase tracking-[0.2em] text-teal-600">
@@ -20,7 +20,7 @@ export default function CtaBanner() {
               It&rsquo;s fast, easy, and convenient.
             </p>
           </div>
-          <Button href="#contact" variant="light" className="shrink-0">
+          <Button href="/book" variant="light" className="shrink-0">
             Book Now
           </Button>
         </div>

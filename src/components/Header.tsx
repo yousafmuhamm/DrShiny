@@ -82,6 +82,12 @@ export default function Header() {
 
         <div className="flex items-center gap-2">
           <a
+            href="/book"
+            className="font-display hidden items-center rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold uppercase tracking-wide text-white transition-colors hover:border-teal-400 hover:text-teal-300 lg:inline-flex"
+          >
+            Book
+          </a>
+          <a
             href={site.phoneHref}
             className="hidden items-center gap-2 rounded-full bg-teal-500 px-5 py-2.5 font-display text-sm font-semibold text-white shadow-lg shadow-teal-500/20 transition-colors hover:bg-teal-400 sm:inline-flex"
           >
@@ -132,6 +138,13 @@ export default function Header() {
             </li>
           ))}
           <li className="pt-2">
+            <a
+              href="/book"
+              onClick={() => setOpen(false)}
+              className="mb-2 flex items-center justify-center rounded-full border border-white/40 px-5 py-3 font-display font-semibold uppercase tracking-wide text-white"
+            >
+              Book Now
+            </a>
             <a
               href={site.phoneHref}
               className="flex items-center justify-center gap-2 rounded-full bg-teal-500 px-5 py-3 font-display font-semibold text-white"

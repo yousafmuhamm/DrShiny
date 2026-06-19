@@ -4,15 +4,24 @@ import { whyChoosePoints } from "@/lib/site";
 export default function WhyChooseUs() {
   return (
     <section className="relative isolate overflow-hidden bg-navy-950 py-20 sm:py-24">
-      {/* Textured wheel/water close-up stand-in */}
+      {/* Real wheel/water close-up texture, weighted to the left */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/wheel-wash.jpg"
+        alt=""
+        aria-hidden
+        loading="lazy"
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-[20%_center] opacity-55"
+      />
+      {/* Scrim: teal glow on the image side, deep navy under the text (right) */}
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 opacity-60"
+        className="absolute inset-0 -z-10"
         style={{
           backgroundImage:
-            "radial-gradient(60% 80% at 15% 50%, rgba(31,182,201,0.18) 0%, transparent 60%)," +
-            "radial-gradient(50% 70% at 85% 30%, rgba(255,255,255,0.06) 0%, transparent 60%)," +
-            "linear-gradient(120deg, #060d14 0%, #0d1c28 100%)",
+            "radial-gradient(55% 75% at 18% 50%, rgba(31,182,201,0.22) 0%, transparent 62%)," +
+            "linear-gradient(90deg, rgba(6,13,20,0.35) 0%, rgba(6,13,20,0.55) 38%, rgba(6,13,20,0.92) 70%, #060d14 100%)," +
+            "linear-gradient(180deg, rgba(6,13,20,0.4) 0%, transparent 25%, transparent 75%, rgba(6,13,20,0.6) 100%)",
         }}
       />
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">

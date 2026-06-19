@@ -17,7 +17,7 @@ export default function MobileCtaBar() {
           Call Now
         </a>
         <a
-          href="#contact"
+          href="/book"
           className="font-display flex items-center justify-center gap-2 rounded-full bg-teal-500 py-3 text-sm font-semibold uppercase tracking-wide text-white"
         >
           <CalendarIcon className="h-4 w-4" />

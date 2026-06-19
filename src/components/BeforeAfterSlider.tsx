@@ -3,13 +3,11 @@
 import { useCallback, useRef, useState } from "react";
 
 type Props = {
-  beforeSrc: string;
-  afterSrc: string;
   /** Describe the vehicle/job for screen readers. */
   label: string;
 };
 
-export default function BeforeAfterSlider({ beforeSrc, afterSrc, label }: Props) {
+export default function BeforeAfterSlider({ label }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const [pos, setPos] = useState(50);
@@ -43,25 +41,22 @@ export default function BeforeAfterSlider({ beforeSrc, afterSrc, label }: Props)
           dragging.current = false;
         }}
       >
-        {/* After (base layer) */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={afterSrc}
-          alt={`${label} — after detailing`}
-          loading="lazy"
-          draggable={false}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+        {/* After (base layer) — honest photo placeholder, swap for a real
+            "after" job photo when the client supplies it. */}
+        <div className="absolute inset-0 grid place-items-center bg-navy-800">
+          <span className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-white/35">
+            After photo
+          </span>
+        </div>
         {/* Before (clipped to the left of the handle) */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={beforeSrc}
-          alt={`${label} — before detailing`}
-          loading="lazy"
-          draggable={false}
-          className="absolute inset-0 h-full w-full object-cover"
+        <div
+          className="absolute inset-0 grid place-items-center bg-navy-950"
           style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
-        />
+        >
+          <span className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-white/35">
+            Before photo
+          </span>
+        </div>
 
         {/* Corner labels */}
         <span className="font-display absolute left-3 top-3 rounded-full bg-navy-900/80 px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wider text-white">
