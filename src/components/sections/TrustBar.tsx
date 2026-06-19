@@ -15,7 +15,7 @@ const iconMap = {
 
 export default function TrustBar() {
   return (
-    <div className="relative z-10 mx-auto -mt-2 max-w-6xl px-4 sm:px-6 lg:-mt-14 lg:px-8">
+    <div className="relative z-10 mx-auto -mt-2 max-w-6xl px-4 sm:px-6 lg:px-8">
       <div className="rounded-2xl bg-white p-6 shadow-xl shadow-black/20 sm:p-8">
         <ul className="grid grid-cols-2 gap-6 lg:grid-cols-4">
           {trustItems.map((item) => {

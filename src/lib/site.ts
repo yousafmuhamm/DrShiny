@@ -32,7 +32,6 @@ export const navItems: NavItem[] = [
   { label: "About Us", href: "#about" },
   { label: "Services", href: "#services" },
   { label: "Pricing", href: "#services" },
-  { label: "Gallery", href: "#gallery" },
   { label: "Contact", href: "#contact" },
 ];
 
@@ -41,16 +40,16 @@ export const sectionIds = [
   "home",
   "about",
   "services",
-  "gallery",
   "contact",
 ] as const;
 
-export type VehicleSize = "sedan" | "suv" | "truck";
+export type VehicleSize = "sedan" | "suv" | "truck" | "minivan";
 
 export const vehicleSizes: { id: VehicleSize; label: string }[] = [
-  { id: "sedan", label: "Sedan" },
+  { id: "sedan", label: "Coupe/Sedan" },
   { id: "suv", label: "SUV" },
   { id: "truck", label: "Truck" },
+  { id: "minivan", label: "3rd Row/Minivans" },
 ];
 
 export type Service = {
@@ -65,40 +64,48 @@ export type Service = {
 
 export const services: Service[] = [
   {
-    id: "exterior-wash",
-    name: "Exterior Wash",
+    id: "basic-detailing",
+    name: "Basic Detailing",
     icon: "wash",
-    prices: { sedan: 70, suv: 90, truck: 110 },
+    prices: { sedan: 130, suv: 150, truck: 150, minivan: 170 },
     features: [
-      "Hand wash & dry",
-      "Wheels & tire cleaning",
-      "Tire dressing",
-      "Windows cleaning",
+      "Full interior vacuum",
+      "Complete interior wipe down",
+      "Clean & steam all plastics, vinyl, console and cup holders",
+      "Floor mats washed and dressed",
+      "Air freshener",
+      "UV protection",
+      "Leather protection",
+      "For all vehicles with NO pet hair",
     ],
   },
   {
     id: "deluxe-detailing",
     name: "Deluxe Detailing",
     icon: "deluxe",
-    prices: { sedan: 150, suv: 180, truck: 210 },
+    prices: { sedan: 170, suv: 180, truck: 190, minivan: 220 },
     popular: true,
     features: [
-      "Everything in Exterior Wash",
-      "Interior vacuum",
-      "Interior wipe down",
-      "Dashboard & console clean",
+      "Everything in Basic Detailing",
+      "Door jambs cleaning",
+      "Interior floor, mats and trunk shampooing",
+      "Leather or fabric seats shampoo/extraction including stain removal",
+      "Leather conditioning treatment (if applicable)",
+      "Salt stain removal on carpet and mats",
     ],
   },
   {
-    id: "complete-detail",
-    name: "Complete Detail",
+    id: "aloha",
+    name: "Aloha",
     icon: "complete",
-    prices: { sedan: 250, suv: 290, truck: 330 },
+    prices: { sedan: 235, suv: 245, truck: 255, minivan: 285 },
     features: [
-      "Exterior & interior deep clean",
-      "Shampoo seats & mats",
-      "Clay bar treatment",
-      "Polish & wax",
+      "Everything in Deluxe Detailing",
+      "Complete exterior wash",
+      "Wheel & tire cleaning",
+      "Gas cap cleaning",
+      "Tire dressing",
+      "Sealant wax (3–6 months durability)",
     ],
   },
 ];
@@ -183,28 +190,6 @@ export const testimonials: Testimonial[] = [
     quote:
       "Friendly team, fair pricing, and they nailed the pet hair I thought was impossible to remove. The convenience can't be beat.",
   },
-];
-
-// TODO: confirm final neighborhood list with client.
-export const serviceAreas = [
-  "Downtown Calgary",
-  "Beltline",
-  "Mission",
-  "Kensington",
-  "Bridgeland",
-  "Inglewood",
-  "Mount Royal",
-  "Signal Hill",
-  "Aspen Woods",
-  "Tuscany",
-  "Evanston",
-  "Cranston",
-  "Mahogany",
-  "Auburn Bay",
-  "McKenzie Towne",
-  "Airdrie",
-  "Chestermere",
-  "Okotoks",
 ];
 
 export type Faq = { q: string; a: string };

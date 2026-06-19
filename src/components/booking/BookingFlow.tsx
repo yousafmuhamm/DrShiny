@@ -30,7 +30,19 @@ const fieldClass =
   "w-full rounded-lg border border-navy-900/15 bg-white px-4 py-3 text-navy-900 placeholder:text-navy-900/40 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30";
 const labelClass = "mb-1.5 block text-sm font-medium text-navy-900/80";
 
-export default function BookingFlow() {
+type BookingFlowProps = {
+  initialVehicle?: VehicleSize;
+  initialTierId?: string;
+  initialAddress?: string;
+  initialPriority?: string;
+};
+
+export default function BookingFlow({
+  initialVehicle = "sedan",
+  initialTierId = "",
+  initialAddress = "",
+  initialPriority = "",
+}: BookingFlowProps) {
   const [step, setStep] = useState(0);
 
   // Step 1 — Calendly scheduling result
@@ -40,22 +52,31 @@ export default function BookingFlow() {
   const [calendly, setCalendly] = useState({ eventUri: "", inviteeUri: "" });
 
   // Step 2
-  const [vehicle, setVehicle] = useState<VehicleSize>("sedan");
-  const [tierId, setTierId] = useState("");
+  const [vehicle, setVehicle] = useState<VehicleSize>(initialVehicle);
+  const [tierId, setTierId] = useState(initialTierId);
 
   // Step 3
   const [details, setDetails] = useState({
     name: "",
     email: "",
     phone: "",
-    address: "",
-    notes: "",
+    address: initialAddress,
+    notes: initialPriority ? `Main priority: ${initialPriority}` : "",
   });
   const [detailsError, setDetailsError] = useState<string | null>(null);
   const [showPayment, setShowPayment] = useState(false);
   const [authorized, setAuthorized] = useState(false);
 
   const amountCents = tierId ? priceCents(tierId, vehicle) : 0;
+  const initialVehicleLabel = vehicleSizes.find(
+    (item) => item.id === initialVehicle,
+  )?.label;
+  const initialServiceName = services.find(
+    (service) => service.id === initialTierId,
+  )?.name;
+  const hasStarterPreferences = Boolean(
+    initialTierId || initialAddress || initialPriority,
+  );
 
   const handleScheduled = useCallback((e: ScheduledEvent) => {
     setDate(e.date);
@@ -108,6 +129,18 @@ export default function BookingFlow() {
                   Choose an available slot below. Your card isn&rsquo;t charged
                   until we confirm your time.
                 </p>
+                {hasStarterPreferences && (
+                  <div className="mt-4 rounded-xl border border-teal-500/20 bg-teal-500/5 p-4">
+                    <p className="font-display text-xs font-bold uppercase tracking-wide text-teal-700">
+                      Your preferences are saved
+                    </p>
+                    <p className="mt-1.5 text-sm text-navy-900/70">
+                      {[initialVehicleLabel, initialServiceName, initialAddress, initialPriority]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                )}
                 <CalendlyStep
                   onScheduled={handleScheduled}
                   prefill={{ name: details.name, email: details.email }}

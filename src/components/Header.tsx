@@ -10,7 +10,7 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string>("home");
 
-  // Solid header style once scrolled past the hero top band.
+  // Introduce the compact glass header after leaving the hero's top edge.
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
@@ -47,18 +47,31 @@ export default function Header() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
+      className={`fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color,box-shadow,backdrop-filter] duration-500 ease-out ${
         scrolled || open
-          ? "bg-navy-900/95 shadow-lg shadow-black/30 backdrop-blur"
-          : "bg-transparent"
+          ? "border-white/10 bg-navy-950/60 shadow-[0_14px_40px_rgba(0,0,0,0.22)] backdrop-blur-xl supports-[backdrop-filter]:bg-navy-950/45"
+          : "border-transparent bg-transparent"
       }`}
     >
       <nav
         aria-label="Primary"
-        className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
+        className={`mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 transition-[height] duration-500 ease-out sm:px-6 lg:px-8 ${
+          scrolled || open ? "h-[4.5rem]" : "h-24 sm:h-28"
+        }`}
       >
-        <a href="#home" aria-label={`${site.name} — home`} className="shrink-0">
-          <Logo />
+        <a
+          href="#home"
+          aria-label={`${site.name} — home`}
+          className="shrink-0 self-start pt-2 sm:pt-3"
+        >
+          <Logo
+            preload
+            className={`transition-[width,filter] duration-500 ease-out [filter:drop-shadow(0_4px_16px_rgba(0,0,0,0.28))] ${
+              scrolled || open
+                ? "w-[4.5rem] sm:w-20"
+                : "w-24 sm:w-32"
+            }`}
+          />
         </a>
 
         {/* Desktop nav */}
@@ -116,7 +129,7 @@ export default function Header() {
       {/* Mobile menu panel */}
       <div
         id="mobile-menu"
-        className={`overflow-hidden border-t border-white/10 bg-navy-900 transition-[max-height] duration-300 lg:hidden ${
+        className={`overflow-hidden border-t border-white/10 bg-navy-950/90 backdrop-blur-xl transition-[max-height] duration-300 lg:hidden ${
           open ? "max-h-[28rem]" : "max-h-0"
         }`}
       >

@@ -1,5 +1,4 @@
 import Button from "@/components/ui/Button";
-import { PlayIcon } from "@/components/icons";
 import { site } from "@/lib/site";
 
 export default function About() {
@@ -32,26 +31,17 @@ export default function About() {
           </div>
         </div>
 
-        {/* Media with play overlay (links to the transformation gallery) */}
+        {/* Detail imagery */}
         <div className="order-1 lg:order-2">
-          <a
-            href="#gallery"
-            aria-label="See the transformation — view our before and after gallery"
-            className="group relative block aspect-video overflow-hidden rounded-2xl shadow-2xl shadow-black/30 ring-1 ring-navy-900/10"
-          >
+          <div className="relative aspect-video overflow-hidden rounded-2xl shadow-2xl shadow-black/30 ring-1 ring-navy-900/10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/about-headlight.jpg"
               alt="A detailer carefully cleaning a headlight by hand with a soapy sponge"
               loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+              className="h-full w-full object-cover"
             />
-            <span className="absolute inset-0 grid place-items-center bg-navy-900/20 transition-colors group-hover:bg-navy-900/30">
-              <span className="grid h-16 w-16 place-items-center rounded-full bg-white text-teal-600 shadow-lg transition-transform group-hover:scale-105">
-                <PlayIcon className="ml-1 h-7 w-7" />
-              </span>
-            </span>
-          </a>
+          </div>
         </div>
       </div>
     </section>

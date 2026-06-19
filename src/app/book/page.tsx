@@ -3,6 +3,7 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import Footer from "@/components/sections/Footer";
 import BookingFlow from "@/components/booking/BookingFlow";
+import { services, vehicleSizes, type VehicleSize } from "@/lib/booking";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -10,7 +11,47 @@ export const metadata: Metadata = {
   description: `Book a mobile car wash or detailing appointment with ${site.name} in ${site.city}. Pick a time, choose your service, and reserve in minutes.`,
 };
 
-export default function BookPage() {
+type BookSearchParams = {
+  vehicle?: string | string[];
+  service?: string | string[];
+  location?: string | string[];
+  priority?: string | string[];
+};
+
+const priorityLabels: Record<string, string> = {
+  "full-refresh": "Complete refresh",
+  "interior-focus": "Interior deep clean",
+  "exterior-shine": "Exterior shine",
+  "pet-hair-stains": "Pet hair or stains",
+};
+
+function firstValue(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+}
+
+export default async function BookPage({
+  searchParams,
+}: {
+  searchParams: Promise<BookSearchParams>;
+}) {
+  const query = await searchParams;
+  const requestedVehicle = firstValue(query.vehicle);
+  const requestedService = firstValue(query.service);
+  const requestedPriority = firstValue(query.priority);
+
+  const initialVehicle = vehicleSizes.some(
+    (vehicle) => vehicle.id === requestedVehicle,
+  )
+    ? (requestedVehicle as VehicleSize)
+    : "sedan";
+  const initialTierId = services.some(
+    (service) => service.id === requestedService,
+  )
+    ? requestedService
+    : "";
+  const initialAddress = firstValue(query.location).trim().slice(0, 120);
+  const initialPriority = priorityLabels[requestedPriority] ?? "";
+
   return (
     <>
       <header className="border-b border-white/10 bg-navy-900">
@@ -42,7 +83,12 @@ export default function BookPage() {
             </p>
           </div>
 
-          <BookingFlow />
+          <BookingFlow
+            initialVehicle={initialVehicle}
+            initialTierId={initialTierId}
+            initialAddress={initialAddress}
+            initialPriority={initialPriority}
+          />
         </div>
       </main>
 

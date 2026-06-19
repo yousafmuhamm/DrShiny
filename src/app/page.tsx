@@ -3,7 +3,6 @@ import Hero from "@/components/sections/Hero";
 import TrustBar from "@/components/sections/TrustBar";
 import About from "@/components/sections/About";
 import Services from "@/components/sections/Services";
-import Gallery from "@/components/sections/Gallery";
 import WhyChooseUs from "@/components/sections/WhyChooseUs";
 import Testimonials from "@/components/sections/Testimonials";
 import ServiceArea from "@/components/sections/ServiceArea";
@@ -22,7 +21,6 @@ export default function Home() {
         <TrustBar />
         <About />
         <Services />
-        <Gallery />
         <WhyChooseUs />
         <Testimonials />
         <ServiceArea />
