@@ -39,19 +39,23 @@ export async function GET(request: Request) {
   const candidates = candidateStartMinutes(durationMinutes);
   const now = Date.now();
 
-  // Existing confirmed bookings overlapping this calendar day (Calgary-local).
+  // Bookings + blocked time overlapping this calendar day (Calgary-local).
   const dayStart = calgaryWallToUtc(date, 0).getTime();
   const dayEnd = calgaryWallToUtc(date, 24 * 60).getTime();
   const busy: { start: number; end: number }[] = [];
 
   if (supabaseConfigured) {
     const supabase = getSupabase();
+    const dayStartIso = new Date(dayStart).toISOString();
+    const dayEndIso = new Date(dayEnd).toISOString();
+
+    // Pending + confirmed bookings both hold their slot.
     const { data, error } = await supabase
       .from("bookings")
       .select("start_at, end_at")
-      .eq("status", "confirmed")
-      .lt("start_at", new Date(dayEnd).toISOString())
-      .gt("end_at", new Date(dayStart).toISOString());
+      .in("status", ["pending", "confirmed"])
+      .lt("start_at", dayEndIso)
+      .gt("end_at", dayStartIso);
     if (error) {
       console.error("availability query failed", error);
       return NextResponse.json(
@@ -60,6 +64,26 @@ export async function GET(request: Request) {
       );
     }
     for (const row of data ?? []) {
+      busy.push({
+        start: new Date(row.start_at).getTime(),
+        end: new Date(row.end_at).getTime(),
+      });
+    }
+
+    // Owner-blocked time (days off / breaks) also blocks the calendar.
+    const { data: blocks, error: blocksError } = await supabase
+      .from("blocked_times")
+      .select("start_at, end_at")
+      .lt("start_at", dayEndIso)
+      .gt("end_at", dayStartIso);
+    if (blocksError) {
+      console.error("blocked-times query failed", blocksError);
+      return NextResponse.json(
+        { error: "Could not load availability. Please try again." },
+        { status: 500 },
+      );
+    }
+    for (const row of blocks ?? []) {
       busy.push({
         start: new Date(row.start_at).getTime(),
         end: new Date(row.end_at).getTime(),

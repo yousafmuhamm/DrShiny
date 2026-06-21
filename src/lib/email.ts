@@ -167,4 +167,168 @@ export async function sendCustomerConfirmationEmail(args: {
   });
 }
 
+// ── Approval-flow senders ───────────────────────────────────────────────────
+
+/** Customer: "we got your request" (sent when a pending booking is created). */
+export async function sendCustomerRequestReceivedEmail(args: {
+  booking: EmailBooking;
+}) {
+  const b = args.booking;
+  const first = b.name.split(" ")[0] || "there";
+  const body = `
+    <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
+      Thanks, ${first} — we've received your booking request and it's
+      <strong style="color:${TEAL}">pending review</strong>. We'll confirm your
+      appointment shortly by email. Your preferred time is held while we review.
+    </p>
+    ${summaryTable(b)}
+    <p style="color:rgba(255,255,255,.55);font-size:13px;margin:0">We'll be in touch soon. Reply to this email with any questions.</p>`;
+  await send({
+    to: b.email,
+    subject: `Request received — ${b.whenLabel}`,
+    html: shell("Request received", body),
+  });
+}
+
+/** Owner: "new request awaiting your review" (no calendar invite until approved). */
+export async function sendOwnerNewRequestEmail(args: { booking: EmailBooking }) {
+  const b = args.booking;
+  const body = `
+    <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
+      A new booking request is <strong style="color:${TEAL}">awaiting review</strong>.
+      Approve or decline it in the admin portal. The slot is held until you decide.
+    </p>
+    ${summaryTable(b)}
+    <p style="color:rgba(255,255,255,.55);font-size:13px;margin:0">Open the Requests queue in the Dr. Shiny admin portal to respond.</p>`;
+  await send({
+    to: OWNER,
+    replyTo: b.email,
+    subject: `New request — ${b.serviceName} · ${b.whenLabel}`,
+    html: shell("New booking request", body),
+  });
+}
+
+/** Customer: their request was declined (optionally with a reason). */
+export async function sendCustomerDeclinedEmail(args: {
+  booking: EmailBooking;
+  reason?: string;
+}) {
+  const b = args.booking;
+  const first = b.name.split(" ")[0] || "there";
+  const reasonBlock = args.reason
+    ? `<p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 16px">${args.reason}</p>`
+    : "";
+  const body = `
+    <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 12px">
+      Hi ${first}, unfortunately we're unable to confirm your requested appointment
+      for <strong style="color:#fff">${b.whenLabel}</strong>.
+    </p>
+    ${reasonBlock}
+    <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
+      We'd love to find a time that works — just reply to this email or book another
+      slot on our site and we'll get you in.
+    </p>`;
+  await send({
+    to: b.email,
+    replyTo: OWNER,
+    subject: `About your booking request — ${b.whenLabel}`,
+    html: shell("Booking request update", body),
+  });
+}
+
+/** Customer: their confirmed booking was rescheduled to a new time. */
+export async function sendCustomerRescheduledEmail(args: {
+  booking: EmailBooking;
+  ics?: string;
+}) {
+  const b = args.booking;
+  const first = b.name.split(" ")[0] || "there";
+  const body = `
+    <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
+      Hi ${first}, your appointment has been <strong style="color:${TEAL}">rescheduled</strong>.
+      Here are the updated details — the attached invite reflects the new time.
+    </p>
+    ${summaryTable(b)}
+    <p style="color:rgba(255,255,255,.55);font-size:13px;margin:0">Need a different time? Just reply to this email.</p>`;
+  await send({
+    to: b.email,
+    subject: `Appointment rescheduled — ${b.whenLabel}`,
+    html: shell("Your appointment was rescheduled", body),
+    attachments: args.ics
+      ? [{ filename: "booking.ics", content: args.ics }]
+      : undefined,
+  });
+}
+
+/** Everything an invoice email needs. */
+export type EmailInvoice = {
+  number: string;
+  customerName: string;
+  customerEmail: string;
+  lineItems: { description: string; quantity: number; amountCents: number }[];
+  subtotalCents: number;
+  taxCents: number;
+  totalCents: number;
+  amountPaidCents: number;
+  dueLabel?: string;
+  notes?: string;
+};
+
+function invoiceTable(inv: EmailInvoice): string {
+  const rows = inv.lineItems
+    .map(
+      (li) =>
+        `<tr><td style="color:#fff;padding:6px 0;font-size:14px">${li.description}${
+          li.quantity > 1 ? ` ×${li.quantity}` : ""
+        }</td><td style="color:#fff;padding:6px 0;font-size:14px;text-align:right">${formatMoney(
+          li.amountCents,
+        )}</td></tr>`,
+    )
+    .join("");
+  const totalRow = (k: string, v: string, accent = false) =>
+    `<tr><td style="color:${
+      accent ? TEAL : "rgba(255,255,255,.55)"
+    };padding:4px 0;font-size:14px;${
+      accent ? "font-weight:700" : ""
+    }">${k}</td><td style="color:${
+      accent ? TEAL : "#fff"
+    };padding:4px 0;font-size:14px;text-align:right;${
+      accent ? "font-weight:700" : ""
+    }">${v}</td></tr>`;
+  const outstanding = inv.totalCents - inv.amountPaidCents;
+  return `
+  <table style="width:100%;border-collapse:collapse;margin:8px 0 8px">${rows}</table>
+  <table style="width:100%;border-collapse:collapse;margin:0 0 16px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px">
+    ${totalRow("Subtotal", formatMoney(inv.subtotalCents))}
+    ${inv.taxCents ? totalRow("Tax", formatMoney(inv.taxCents)) : ""}
+    ${totalRow("Total", formatMoney(inv.totalCents))}
+    ${inv.amountPaidCents ? totalRow("Paid", `-${formatMoney(inv.amountPaidCents)}`) : ""}
+    ${totalRow("Amount due", formatMoney(outstanding), true)}
+  </table>`;
+}
+
+/** Customer: an invoice for completed work. */
+export async function sendInvoiceEmail(args: { invoice: EmailInvoice }) {
+  const inv = args.invoice;
+  const first = inv.customerName.split(" ")[0] || "there";
+  const body = `
+    <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
+      Hi ${first}, here's your invoice <strong style="color:#fff">${inv.number}</strong> from Dr. Shiny.
+      ${inv.dueLabel ? `Payment is due by <strong style="color:#fff">${inv.dueLabel}</strong>.` : ""}
+    </p>
+    ${invoiceTable(inv)}
+    ${
+      inv.notes
+        ? `<p style="color:rgba(255,255,255,.55);font-size:13px;margin:0 0 8px">${inv.notes}</p>`
+        : ""
+    }
+    <p style="color:rgba(255,255,255,.55);font-size:13px;margin:0">We accept cash, e-transfer, and card. Reply to this email with any questions.</p>`;
+  await send({
+    to: inv.customerEmail,
+    replyTo: OWNER,
+    subject: `Invoice ${inv.number} — Dr. Shiny`,
+    html: shell(`Invoice ${inv.number}`, body),
+  });
+}
+
 export { OWNER as OWNER_EMAIL };

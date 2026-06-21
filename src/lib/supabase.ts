@@ -30,6 +30,8 @@ export function getSupabase(): SupabaseClient {
   return cached;
 }
 
+export type BookingStatus = "pending" | "confirmed" | "declined" | "cancelled";
+
 export type BookingRow = {
   id: string;
   created_at: string;
@@ -46,5 +48,78 @@ export type BookingRow = {
   phone: string;
   address: string | null;
   notes: string | null;
-  status: "confirmed" | "cancelled";
+  status: BookingStatus;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  decline_reason: string | null;
+  source: "web" | "admin";
+  customer_id: string | null;
+};
+
+export type CustomerRow = {
+  id: string;
+  created_at: string;
+  email: string;
+  name: string | null;
+  phone: string | null;
+  notes: string | null;
+  tags: string[];
+  total_bookings: number;
+  lifetime_spend_cents: number;
+};
+
+export type InvoiceStatus = "draft" | "sent" | "paid" | "void";
+
+export type InvoiceRow = {
+  id: string;
+  created_at: string;
+  booking_id: string | null;
+  customer_id: string | null;
+  number: string | null;
+  status: InvoiceStatus;
+  subtotal_cents: number;
+  tax_cents: number;
+  total_cents: number;
+  amount_paid_cents: number;
+  currency: string;
+  issued_at: string | null;
+  due_at: string | null;
+  paid_at: string | null;
+  notes: string | null;
+};
+
+export type InvoiceLineItemRow = {
+  id: string;
+  invoice_id: string;
+  description: string;
+  quantity: number;
+  unit_cents: number;
+  amount_cents: number;
+};
+
+export type PaymentMethod = "cash" | "etransfer" | "card" | "other";
+
+export type PaymentRow = {
+  id: string;
+  invoice_id: string;
+  amount_cents: number;
+  method: PaymentMethod;
+  received_at: string;
+  note: string | null;
+};
+
+export type BlockedTimeRow = {
+  id: string;
+  created_at: string;
+  start_at: string;
+  end_at: string;
+  reason: string | null;
+  created_by: string | null;
+};
+
+export type AdminUserRow = {
+  user_id: string;
+  email: string | null;
+  role: "owner" | "staff";
+  created_at: string;
 };

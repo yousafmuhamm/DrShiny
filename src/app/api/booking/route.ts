@@ -15,13 +15,12 @@ import {
 } from "@/lib/booking";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { calgaryWallToUtc } from "@/lib/time";
-import { buildIcs } from "@/lib/ics";
 import {
-  sendCustomerConfirmationEmail,
-  sendOwnerLeadEmail,
-  OWNER_EMAIL,
+  sendCustomerRequestReceivedEmail,
+  sendOwnerNewRequestEmail,
   type EmailBooking,
 } from "@/lib/email";
+import { upsertCustomerForBooking } from "@/lib/admin-data";
 import { shopAddress } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -123,6 +122,14 @@ export async function POST(request: Request) {
 
   if (supabaseConfigured) {
     const supabase = getSupabase();
+
+    // Link (or create) the customer profile so the CRM has history.
+    const customerId = await upsertCustomerForBooking({
+      email,
+      name,
+      phone,
+    });
+
     const { data, error } = await supabase
       .from("bookings")
       .insert({
@@ -139,7 +146,9 @@ export async function POST(request: Request) {
         phone,
         address: location.requiresAddress ? address : null,
         notes: notes || null,
-        status: "confirmed",
+        status: "pending",
+        source: "web",
+        customer_id: customerId,
       })
       .select("id")
       .single();
@@ -148,20 +157,21 @@ export async function POST(request: Request) {
       // 23P01 = exclusion-constraint violation → the slot was just taken.
       if (error.code === "23P01") {
         return NextResponse.json(
-          { error: "That time was just booked — please pick another slot." },
+          { error: "That time was just requested — please pick another slot." },
           { status: 409 },
         );
       }
       console.error("booking insert failed", error);
       return NextResponse.json(
-        { error: "Could not save your booking. Please try again." },
+        { error: "Could not save your request. Please try again." },
         { status: 500 },
       );
     }
     bookingId = data.id as string;
   }
 
-  // Build emails + calendar invite. Failures here must not fail the booking.
+  // A request notification to owner + customer. Failures must not fail the
+  // request. No calendar invite yet — that's sent when the owner approves.
   const emailBooking: EmailBooking = {
     serviceName: tier.name,
     vehicleLabel,
@@ -178,38 +188,19 @@ export async function POST(request: Request) {
     notes: notes || undefined,
   };
 
-  const ics = buildIcs({
-    uid: `${bookingId || startUtc.getTime()}@drshiny`,
-    start: startUtc,
-    end: endUtc,
-    summary: `Dr. Shiny — ${tier.name} (${vehicleLabel})`,
-    description: [
-      `Service: ${tier.name} (${vehicleLabel})`,
-      addonLabels.length ? `Add-ons: ${addonLabels.join(", ")}` : "",
-      `Location: ${location.label}`,
-      `Customer: ${name} · ${phone} · ${email}`,
-      resolvedAddress ? `Address: ${resolvedAddress}` : "",
-      notes ? `Notes: ${notes}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n"),
-    location: resolvedAddress,
-    organizerEmail: OWNER_EMAIL,
-    attendeeEmail: email,
-  });
-
   try {
     await Promise.all([
-      sendOwnerLeadEmail({ booking: emailBooking, ics }),
-      sendCustomerConfirmationEmail({ booking: emailBooking, ics }),
+      sendOwnerNewRequestEmail({ booking: emailBooking }),
+      sendCustomerRequestReceivedEmail({ booking: emailBooking }),
     ]);
   } catch (err) {
-    console.error("booking emails failed", err);
+    console.error("request emails failed", err);
   }
 
   return NextResponse.json({
     ok: true,
     id: bookingId || null,
+    pending: true,
     demo: !supabaseConfigured,
   });
 }

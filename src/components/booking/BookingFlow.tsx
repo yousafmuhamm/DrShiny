@@ -132,13 +132,15 @@ export default function BookingFlow({
       });
       const data = await res.json();
       if (res.status === 409) {
-        setError(data.error || "That time was just booked — pick another slot.");
+        setError(
+          data.error || "That time was just requested — pick another slot.",
+        );
         setWhen((w) => ({ ...w, startMinutes: null }));
         setStep(1);
         return;
       }
       if (!res.ok) {
-        setError(data.error || "Could not complete your booking.");
+        setError(data.error || "Could not send your request.");
         return;
       }
       setDone(true);
@@ -438,7 +440,7 @@ export default function BookingFlow({
                     onBack={() => setStep(1)}
                     onNext={submit}
                     nextDisabled={submitting}
-                    nextLabel={submitting ? "Confirming…" : "Confirm booking"}
+                    nextLabel={submitting ? "Sending…" : "Request booking"}
                   />
                 </div>
               </section>
@@ -659,13 +661,14 @@ function SuccessPanel({
         <CheckCircleIcon className="h-9 w-9" />
       </span>
       <h2 className="font-display mt-5 text-2xl font-extrabold uppercase text-navy-900">
-        Booking confirmed
+        Request sent
       </h2>
       <p className="mx-auto mt-3 max-w-md text-navy-900/65">
-        You&rsquo;re booked for{" "}
-        <strong className="text-navy-900">{whenLabel(draft)}</strong>. We&rsquo;ve
-        sent a confirmation to your email. Payment is collected in person once the
-        job is complete.
+        Thanks! We&rsquo;ve received your request for{" "}
+        <strong className="text-navy-900">{whenLabel(draft)}</strong> and emailed
+        you a copy. We&rsquo;ll confirm your appointment shortly — your time is
+        held in the meantime. Payment is collected in person once the job is
+        complete.
       </p>
       <div className="mx-auto mt-6 max-w-md text-left">
         <OrderSummary
