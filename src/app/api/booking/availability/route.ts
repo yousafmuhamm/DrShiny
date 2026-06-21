@@ -1,0 +1,83 @@
+import { NextResponse } from "next/server";
+import {
+  availableDates,
+  bookingDurationMinutes,
+  candidateStartMinutes,
+  getTier,
+  minutesToTimeLabel,
+} from "@/lib/booking";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { calgaryWallToUtc } from "@/lib/time";
+
+export const dynamic = "force-dynamic";
+
+type Slot = { startMinutes: number; label: string; available: boolean };
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const date = searchParams.get("date") ?? "";
+  const service = searchParams.get("service") ?? "";
+  const addonIds = (searchParams.get("addons") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (!getTier(service)) {
+    return NextResponse.json(
+      { error: "Unknown service." },
+      { status: 400 },
+    );
+  }
+  if (!availableDates().includes(date)) {
+    return NextResponse.json(
+      { error: "That date is outside the booking window." },
+      { status: 400 },
+    );
+  }
+
+  const durationMinutes = bookingDurationMinutes(service, addonIds);
+  const candidates = candidateStartMinutes(durationMinutes);
+  const now = Date.now();
+
+  // Existing confirmed bookings overlapping this calendar day (Calgary-local).
+  const dayStart = calgaryWallToUtc(date, 0).getTime();
+  const dayEnd = calgaryWallToUtc(date, 24 * 60).getTime();
+  const busy: { start: number; end: number }[] = [];
+
+  if (supabaseConfigured) {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from("bookings")
+      .select("start_at, end_at")
+      .eq("status", "confirmed")
+      .lt("start_at", new Date(dayEnd).toISOString())
+      .gt("end_at", new Date(dayStart).toISOString());
+    if (error) {
+      console.error("availability query failed", error);
+      return NextResponse.json(
+        { error: "Could not load availability. Please try again." },
+        { status: 500 },
+      );
+    }
+    for (const row of data ?? []) {
+      busy.push({
+        start: new Date(row.start_at).getTime(),
+        end: new Date(row.end_at).getTime(),
+      });
+    }
+  }
+
+  const slots: Slot[] = candidates.map((startMinutes) => {
+    const startUtc = calgaryWallToUtc(date, startMinutes).getTime();
+    const endUtc = startUtc + durationMinutes * 60000;
+    const isFuture = startUtc > now;
+    const overlaps = busy.some((b) => startUtc < b.end && endUtc > b.start);
+    return {
+      startMinutes,
+      label: minutesToTimeLabel(startMinutes),
+      available: isFuture && !overlaps,
+    };
+  });
+
+  return NextResponse.json({ date, durationMinutes, slots });
+}

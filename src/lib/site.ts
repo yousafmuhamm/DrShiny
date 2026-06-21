@@ -58,6 +58,8 @@ export type Service = {
   icon: "wash" | "deluxe" | "complete";
   /** Base prices keyed by vehicle size. */
   prices: Record<VehicleSize, number>;
+  /** How long the job blocks the calendar, in minutes. */
+  durationMinutes: number;
   features: string[];
   popular?: boolean;
 };
@@ -67,6 +69,7 @@ export const services: Service[] = [
     id: "basic-detailing",
     name: "Basic Detailing",
     icon: "wash",
+    durationMinutes: 180,
     prices: { sedan: 130, suv: 150, truck: 150, minivan: 170 },
     features: [
       "Full interior vacuum",
@@ -83,6 +86,7 @@ export const services: Service[] = [
     id: "deluxe-detailing",
     name: "Deluxe Detailing",
     icon: "deluxe",
+    durationMinutes: 270,
     prices: { sedan: 170, suv: 180, truck: 190, minivan: 220 },
     popular: true,
     features: [
@@ -98,6 +102,7 @@ export const services: Service[] = [
     id: "aloha",
     name: "Aloha",
     icon: "complete",
+    durationMinutes: 360,
     prices: { sedan: 235, suv: 245, truck: 255, minivan: 285 },
     features: [
       "Everything in Deluxe Detailing",
@@ -108,6 +113,69 @@ export const services: Service[] = [
       "Sealant wax (3–6 months durability)",
     ],
   },
+];
+
+/**
+ * Business hours used to generate bookable time slots.
+ * Minutes are wall-clock minutes past midnight in the shop's timezone.
+ * 8:00 AM = 480, 9:30 PM = 1290.
+ */
+export const businessHours = {
+  timeZone: "America/Edmonton",
+  openMinutes: 480,
+  closeMinutes: 1290,
+  slotStepMinutes: 30,
+  bookingWindowDays: 21,
+} as const;
+
+export type LocationType = "mobile" | "dropoff";
+
+export const locationTypes: {
+  id: LocationType;
+  label: string;
+  description: string;
+  requiresAddress: boolean;
+}[] = [
+  {
+    id: "mobile",
+    label: "Mobile — we come to you",
+    description: "We bring everything to your home, office, or driveway.",
+    requiresAddress: true,
+  },
+  {
+    id: "dropoff",
+    label: "Drop-off at our shop",
+    description: "Bring your vehicle to us at the time you choose.",
+    requiresAddress: false,
+  },
+];
+
+/** TODO: replace with the real shop address before launch. */
+export const shopAddress = "TODO: shop address, Calgary, AB";
+
+export type AddonPriceType = "fixed" | "from" | "quote";
+
+export type Addon = {
+  id: string;
+  label: string;
+  /** "fixed" shows the price, "from" shows "From $X", "quote" shows "Price on quote". */
+  priceType: AddonPriceType;
+  /** Displayed/estimate value in cents. Low end for "from"; 0/undefined for "quote". */
+  priceCents?: number;
+  /** Extra time the add-on blocks on the calendar, in minutes. */
+  addMinutes: number;
+};
+
+export const addons: Addon[] = [
+  { id: "headlights-restoration", label: "Headlights Restoration", priceType: "fixed", priceCents: 6500, addMinutes: 45 },
+  { id: "clay-bar", label: "Clay Bar", priceType: "fixed", priceCents: 12000, addMinutes: 60 },
+  { id: "pet-hair", label: "Pet Hair Removal", priceType: "from", priceCents: 3000, addMinutes: 30 },
+  { id: "engine-bay-wash", label: "Engine Bay Wash", priceType: "fixed", priceCents: 6000, addMinutes: 30 },
+  { id: "headliner", label: "Headliner Cleaning", priceType: "from", priceCents: 5000, addMinutes: 45 },
+  { id: "tire-dressing", label: "Tire Dressing", priceType: "fixed", priceCents: 3000, addMinutes: 15 },
+  { id: "work-vehicle", label: "Work Vehicle", priceType: "quote", addMinutes: 60 },
+  { id: "polishing", label: "Polishing", priceType: "quote", addMinutes: 90 },
+  { id: "paint-correction", label: "Paint Correction", priceType: "quote", addMinutes: 120 },
 ];
 
 export const trustItems = [

@@ -3,7 +3,13 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import Footer from "@/components/sections/Footer";
 import BookingFlow from "@/components/booking/BookingFlow";
-import { services, vehicleSizes, type VehicleSize } from "@/lib/booking";
+import {
+  locationTypes,
+  services,
+  vehicleSizes,
+  type LocationType,
+  type VehicleSize,
+} from "@/lib/booking";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -15,6 +21,7 @@ type BookSearchParams = {
   vehicle?: string | string[];
   service?: string | string[];
   location?: string | string[];
+  location_type?: string | string[];
   priority?: string | string[];
 };
 
@@ -50,6 +57,12 @@ export default async function BookPage({
     ? requestedService
     : "";
   const initialAddress = firstValue(query.location).trim().slice(0, 120);
+  const requestedLocationType = firstValue(query.location_type);
+  const initialLocationType = locationTypes.some(
+    (l) => l.id === requestedLocationType,
+  )
+    ? (requestedLocationType as LocationType)
+    : "mobile";
   const initialPriority = priorityLabels[requestedPriority] ?? "";
 
   return (
@@ -78,14 +91,15 @@ export default async function BookPage({
               Reserve your detail
             </h1>
             <p className="mx-auto mt-3 max-w-md text-white/70">
-              Your card is authorized now and only charged once we confirm your
-              time — no surprises.
+              Pick your service, choose a time, and you&rsquo;re booked. Payment
+              is collected in person once the job is complete.
             </p>
           </div>
 
           <BookingFlow
             initialVehicle={initialVehicle}
             initialTierId={initialTierId}
+            initialLocationType={initialLocationType}
             initialAddress={initialAddress}
             initialPriority={initialPriority}
           />

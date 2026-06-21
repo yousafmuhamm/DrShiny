@@ -3,7 +3,7 @@
  * are logged to the server console (demo mode) so the full flow stays testable.
  */
 import { Resend } from "resend";
-import { formatMoney, formatWhen, type BookingMetadata } from "@/lib/booking";
+import { formatMoney, minutesToLabel } from "@/lib/booking";
 
 export const emailConfigured = Boolean(process.env.RESEND_API_KEY);
 
@@ -16,12 +16,19 @@ function getResend(): Resend {
   return cached;
 }
 
-type SendArgs = { to: string; subject: string; html: string; replyTo?: string };
+type Attachment = { filename: string; content: string };
 
-async function send({ to, subject, html, replyTo }: SendArgs) {
+type SendArgs = {
+  to: string;
+  subject: string;
+  html: string;
+  replyTo?: string;
+  attachments?: Attachment[];
+};
+
+async function send({ to, subject, html, replyTo, attachments }: SendArgs) {
   if (!emailConfigured) {
-    // Demo mode: surface the email — and any action links — in the server log.
-    const links = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    // Demo mode: surface the email (and any attachments) in the server log.
     const text = html
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
@@ -29,12 +36,24 @@ async function send({ to, subject, html, replyTo }: SendArgs) {
       .slice(0, 400);
     console.log(
       `\n📧 [demo email] → ${to}\n   Subject: ${subject}\n   (set RESEND_API_KEY to send for real)\n   ${text}` +
-        (links.length ? `\n   Links:\n     ${links.join("\n     ")}` : "") +
+        (attachments?.length
+          ? `\n   Attachments: ${attachments.map((a) => a.filename).join(", ")}`
+          : "") +
         "\n",
     );
     return;
   }
-  await getResend().emails.send({ from: FROM, to, subject, html, replyTo });
+  await getResend().emails.send({
+    from: FROM,
+    to,
+    subject,
+    html,
+    replyTo,
+    attachments: attachments?.map((a) => ({
+      filename: a.filename,
+      content: Buffer.from(a.content).toString("base64"),
+    })),
+  });
 }
 
 // ── Branded shell ─────────────────────────────────────────────────────────
@@ -57,82 +76,95 @@ function shell(title: string, body: string): string {
   </div>`;
 }
 
-function summaryTable(m: BookingMetadata, amountCents: number): string {
+/** Everything an email needs about a confirmed booking. */
+export type EmailBooking = {
+  serviceName: string;
+  vehicleLabel: string;
+  addonLabels: string[];
+  locationLabel: string;
+  /** "Tue, Jun 24, 9:00 AM" */
+  whenLabel: string;
+  durationMinutes: number;
+  /** Estimate in cents and whether it's a "from" figure. */
+  totalCents: number;
+  totalIsEstimate: boolean;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  notes?: string;
+};
+
+function summaryTable(b: EmailBooking): string {
   const row = (k: string, v: string) =>
     `<tr><td style="color:rgba(255,255,255,.55);padding:6px 0;font-size:14px">${k}</td><td style="color:#fff;padding:6px 0;font-size:14px;text-align:right">${v}</td></tr>`;
+  const total = b.totalIsEstimate
+    ? `From ${formatMoney(b.totalCents)}`
+    : formatMoney(b.totalCents);
   return `
   <table style="width:100%;border-collapse:collapse;margin:8px 0 20px">
-    ${row("Service", `${m.tierName} (${m.vehicle})`)}
-    ${row("When", formatWhen(m.date, m.slot))}
-    ${row("Customer", m.name)}
-    ${row("Phone", m.phone)}
-    ${row("Address", m.address || "—")}
-    ${m.notes ? row("Notes", m.notes) : ""}
-    <tr><td style="color:${TEAL};padding:12px 0 0;font-size:15px;font-weight:700;border-top:1px solid rgba(255,255,255,.08)">Amount (on hold)</td><td style="color:${TEAL};padding:12px 0 0;font-size:15px;font-weight:700;text-align:right;border-top:1px solid rgba(255,255,255,.08)">${formatMoney(amountCents)}</td></tr>
-  </table>`;
-}
-
-function pill(href: string, label: string, bg: string): string {
-  return `<a href="${href}" style="display:inline-block;background:${bg};color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:999px">${label}</a>`;
+    ${row("Service", `${b.serviceName} (${b.vehicleLabel})`)}
+    ${b.addonLabels.length ? row("Add-ons", b.addonLabels.join(", ")) : ""}
+    ${row("Location", b.locationLabel)}
+    ${row("When", b.whenLabel)}
+    ${row("Duration", minutesToLabel(b.durationMinutes))}
+    ${row("Customer", b.name)}
+    ${row("Phone", b.phone)}
+    ${b.address ? row("Address", b.address) : ""}
+    ${b.notes ? row("Notes", b.notes) : ""}
+    <tr><td style="color:${TEAL};padding:12px 0 0;font-size:15px;font-weight:700;border-top:1px solid rgba(255,255,255,.08)">Estimated total</td><td style="color:${TEAL};padding:12px 0 0;font-size:15px;font-weight:700;text-align:right;border-top:1px solid rgba(255,255,255,.08)">${total}</td></tr>
+  </table>
+  <p style="color:rgba(255,255,255,.45);font-size:12px;margin:0 0 4px">Payment is collected in person once the job is complete.</p>`;
 }
 
 // ── Public senders ──────────────────────────────────────────────────────────
-export async function sendOwnerApprovalEmail(args: {
-  metadata: BookingMetadata;
-  amountCents: number;
-  confirmUrl: string;
-  declineUrl: string;
+
+/** Lead notification to the owner, with a `.ics` calendar invite attached. */
+export async function sendOwnerLeadEmail(args: {
+  booking: EmailBooking;
+  ics?: string;
 }) {
+  const b = args.booking;
   const body = `
     <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
-      A new booking is requested. The customer's card is <strong style="color:#fff">authorized but not charged yet</strong>.
-      Confirm to capture the payment, or decline to release the hold.
+      A new appointment is <strong style="color:${TEAL}">confirmed</strong>. The time slot is reserved.
+      Add the attached invite to your calendar.
     </p>
-    ${summaryTable(args.metadata, args.amountCents)}
-    <div style="display:flex;gap:12px">
-      ${pill(args.confirmUrl, "✓ Confirm &amp; charge", TEAL)}
-      ${pill(args.declineUrl, "Decline", "#3a2330")}
-    </div>`;
+    ${summaryTable(b)}`;
   await send({
     to: OWNER,
-    replyTo: args.metadata.email,
-    subject: `New booking — ${args.metadata.tierName} on ${formatWhen(args.metadata.date, args.metadata.slot)}`,
-    html: shell("Confirm this booking?", body),
+    replyTo: b.email,
+    subject: `New booking — ${b.serviceName} · ${b.whenLabel}`,
+    html: shell("New booking confirmed", body),
+    attachments: args.ics
+      ? [{ filename: "booking.ics", content: args.ics }]
+      : undefined,
   });
 }
 
-export async function sendCustomerConfirmedEmail(args: {
-  metadata: BookingMetadata;
-  amountCents: number;
+/** Friendly confirmation to the customer. */
+export async function sendCustomerConfirmationEmail(args: {
+  booking: EmailBooking;
+  ics?: string;
 }) {
+  const b = args.booking;
+  const first = b.name.split(" ")[0] || "there";
   const body = `
     <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
-      Good news, ${args.metadata.name.split(" ")[0]} — your booking is <strong style="color:${TEAL}">confirmed</strong>
-      and your card has been charged. We'll see you then!
+      You're all set, ${first} — your booking is <strong style="color:${TEAL}">confirmed</strong>.
+      We'll see you then. <strong style="color:#fff">No payment is needed now</strong> — it's collected
+      in person once the job is complete and you're happy with the result.
     </p>
-    ${summaryTable(args.metadata, args.amountCents)}
+    ${summaryTable(b)}
     <p style="color:rgba(255,255,255,.55);font-size:13px;margin:0">Need to make a change? Just reply to this email.</p>`;
   await send({
-    to: args.metadata.email,
-    subject: `Booking confirmed — ${formatWhen(args.metadata.date, args.metadata.slot)}`,
+    to: b.email,
+    subject: `Booking confirmed — ${b.whenLabel}`,
     html: shell("You're booked in ✨", body),
+    attachments: args.ics
+      ? [{ filename: "booking.ics", content: args.ics }]
+      : undefined,
   });
 }
 
-export async function sendCustomerDeclinedEmail(args: {
-  metadata: BookingMetadata;
-  amountCents: number;
-}) {
-  const body = `
-    <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
-      Hi ${args.metadata.name.split(" ")[0]}, unfortunately we can't make the requested time work, so
-      your booking wasn't confirmed. <strong style="color:#fff">No charge was made</strong> — the hold on your card has been released.
-    </p>
-    ${summaryTable(args.metadata, args.amountCents)}
-    <p style="color:rgba(255,255,255,.55);font-size:13px;margin:0">Please pick another time and we'll get you booked in.</p>`;
-  await send({
-    to: args.metadata.email,
-    subject: `About your booking — ${formatWhen(args.metadata.date, args.metadata.slot)}`,
-    html: shell("We couldn't confirm that time", body),
-  });
-}
+export { OWNER as OWNER_EMAIL };
