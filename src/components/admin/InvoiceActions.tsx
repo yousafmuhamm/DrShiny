@@ -27,16 +27,22 @@ export default function InvoiceActions({
   status,
   outstandingCents,
   hasEmail,
+  squareEnabled,
+  paymentLinkUrl,
 }: {
   invoiceId: string;
   status: InvoiceStatus;
   outstandingCents: number;
   hasEmail: boolean;
+  squareEnabled: boolean;
+  paymentLinkUrl: string | null;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [payOpen, setPayOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState<string | null>(paymentLinkUrl);
   const [amount, setAmount] = useState(
     outstandingCents > 0 ? (outstandingCents / 100).toFixed(2) : "",
   );
@@ -72,12 +78,42 @@ export default function InvoiceActions({
     }
   }
 
+  async function sendPaymentLink() {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/admin/invoices/payment-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: invoiceId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not create the payment link.");
+        return;
+      }
+      setLinkUrl(data.url ?? null);
+      setNotice(
+        data.emailed
+          ? "Payment link emailed to the customer."
+          : data.warning || "Payment link created.",
+      );
+      router.refresh();
+    } catch {
+      setError("Network error. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const isVoid = status === "void";
   const isPaid = status === "paid";
 
   return (
     <div className="space-y-3">
       {error && <p className="text-sm text-red-600">{error}</p>}
+      {notice && <p className="text-sm text-teal-600">{notice}</p>}
 
       {!isVoid && (
         <button
@@ -89,6 +125,37 @@ export default function InvoiceActions({
         >
           {status === "draft" ? "Send invoice email" : "Resend invoice email"}
         </button>
+      )}
+
+      {squareEnabled && !isVoid && !isPaid && (
+        <button
+          type="button"
+          disabled={busy || !hasEmail}
+          onClick={sendPaymentLink}
+          className={primaryBtn}
+          title={hasEmail ? "" : "No customer email on file"}
+        >
+          {linkUrl ? "Resend card payment link" : "Send card payment link"}
+        </button>
+      )}
+
+      {linkUrl && (
+        <div className="rounded-lg border border-slate-200 p-3">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Square payment link
+          </p>
+          <p className="break-all text-xs text-slate-600">{linkUrl}</p>
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(linkUrl);
+              setNotice("Link copied to clipboard.");
+            }}
+            className="mt-2 text-xs font-semibold text-teal-600 hover:text-teal-500"
+          >
+            Copy link
+          </button>
+        </div>
       )}
 
       {!isVoid && !isPaid && !payOpen && (

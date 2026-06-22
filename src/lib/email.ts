@@ -16,6 +16,21 @@ function getResend(): Resend {
   return cached;
 }
 
+/**
+ * Escape user-supplied text before interpolating it into email HTML. Without
+ * this, a customer's name/notes/address could inject markup or phishing links
+ * into the owner's inbox and the confirmation emails. Apply to EVERY value that
+ * originates from a booking form or the CRM.
+ */
+function esc(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 type Attachment = { filename: string; content: string };
 
 type SendArgs = {
@@ -108,10 +123,10 @@ function summaryTable(b: EmailBooking): string {
     ${row("Location", b.locationLabel)}
     ${row("When", b.whenLabel)}
     ${row("Duration", minutesToLabel(b.durationMinutes))}
-    ${row("Customer", b.name)}
-    ${row("Phone", b.phone)}
-    ${b.address ? row("Address", b.address) : ""}
-    ${b.notes ? row("Notes", b.notes) : ""}
+    ${row("Customer", esc(b.name))}
+    ${row("Phone", esc(b.phone))}
+    ${b.address ? row("Address", esc(b.address)) : ""}
+    ${b.notes ? row("Notes", esc(b.notes)) : ""}
     <tr><td style="color:${TEAL};padding:12px 0 0;font-size:15px;font-weight:700;border-top:1px solid rgba(255,255,255,.08)">Estimated total</td><td style="color:${TEAL};padding:12px 0 0;font-size:15px;font-weight:700;text-align:right;border-top:1px solid rgba(255,255,255,.08)">${total}</td></tr>
   </table>
   <p style="color:rgba(255,255,255,.45);font-size:12px;margin:0 0 4px">Payment is collected in person once the job is complete.</p>`;
@@ -151,7 +166,7 @@ export async function sendCustomerConfirmationEmail(args: {
   const first = b.name.split(" ")[0] || "there";
   const body = `
     <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
-      You're all set, ${first} — your booking is <strong style="color:${TEAL}">confirmed</strong>.
+      You're all set, ${esc(first)} — your booking is <strong style="color:${TEAL}">confirmed</strong>.
       We'll see you then. <strong style="color:#fff">No payment is needed now</strong> — it's collected
       in person once the job is complete and you're happy with the result.
     </p>
@@ -177,7 +192,7 @@ export async function sendCustomerRequestReceivedEmail(args: {
   const first = b.name.split(" ")[0] || "there";
   const body = `
     <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
-      Thanks, ${first} — we've received your booking request and it's
+      Thanks, ${esc(first)} — we've received your booking request and it's
       <strong style="color:${TEAL}">pending review</strong>. We'll confirm your
       appointment shortly by email. Your preferred time is held while we review.
     </p>
@@ -216,11 +231,11 @@ export async function sendCustomerDeclinedEmail(args: {
   const b = args.booking;
   const first = b.name.split(" ")[0] || "there";
   const reasonBlock = args.reason
-    ? `<p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 16px">${args.reason}</p>`
+    ? `<p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 16px">${esc(args.reason)}</p>`
     : "";
   const body = `
     <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 12px">
-      Hi ${first}, unfortunately we're unable to confirm your requested appointment
+      Hi ${esc(first)}, unfortunately we're unable to confirm your requested appointment
       for <strong style="color:#fff">${b.whenLabel}</strong>.
     </p>
     ${reasonBlock}
@@ -245,7 +260,7 @@ export async function sendCustomerRescheduledEmail(args: {
   const first = b.name.split(" ")[0] || "there";
   const body = `
     <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
-      Hi ${first}, your appointment has been <strong style="color:${TEAL}">rescheduled</strong>.
+      Hi ${esc(first)}, your appointment has been <strong style="color:${TEAL}">rescheduled</strong>.
       Here are the updated details — the attached invite reflects the new time.
     </p>
     ${summaryTable(b)}
@@ -278,7 +293,7 @@ function invoiceTable(inv: EmailInvoice): string {
   const rows = inv.lineItems
     .map(
       (li) =>
-        `<tr><td style="color:#fff;padding:6px 0;font-size:14px">${li.description}${
+        `<tr><td style="color:#fff;padding:6px 0;font-size:14px">${esc(li.description)}${
           li.quantity > 1 ? ` ×${li.quantity}` : ""
         }</td><td style="color:#fff;padding:6px 0;font-size:14px;text-align:right">${formatMoney(
           li.amountCents,
@@ -313,13 +328,13 @@ export async function sendInvoiceEmail(args: { invoice: EmailInvoice }) {
   const first = inv.customerName.split(" ")[0] || "there";
   const body = `
     <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 4px">
-      Hi ${first}, here's your invoice <strong style="color:#fff">${inv.number}</strong> from Dr. Shiny.
-      ${inv.dueLabel ? `Payment is due by <strong style="color:#fff">${inv.dueLabel}</strong>.` : ""}
+      Hi ${esc(first)}, here's your invoice <strong style="color:#fff">${esc(inv.number)}</strong> from Dr. Shiny.
+      ${inv.dueLabel ? `Payment is due by <strong style="color:#fff">${esc(inv.dueLabel)}</strong>.` : ""}
     </p>
     ${invoiceTable(inv)}
     ${
       inv.notes
-        ? `<p style="color:rgba(255,255,255,.55);font-size:13px;margin:0 0 8px">${inv.notes}</p>`
+        ? `<p style="color:rgba(255,255,255,.55);font-size:13px;margin:0 0 8px">${esc(inv.notes)}</p>`
         : ""
     }
     <p style="color:rgba(255,255,255,.55);font-size:13px;margin:0">We accept cash, e-transfer, and card. Reply to this email with any questions.</p>`;
@@ -327,7 +342,40 @@ export async function sendInvoiceEmail(args: { invoice: EmailInvoice }) {
     to: inv.customerEmail,
     replyTo: OWNER,
     subject: `Invoice ${inv.number} — Dr. Shiny`,
-    html: shell(`Invoice ${inv.number}`, body),
+    html: shell(`Invoice ${esc(inv.number)}`, body),
+  });
+}
+
+/** Customer: a Square hosted payment link for a completed job. */
+export async function sendPaymentLinkEmail(args: {
+  customerName: string;
+  customerEmail: string;
+  invoiceNumber: string;
+  totalCents: number;
+  payUrl: string;
+}) {
+  const first = args.customerName.split(" ")[0] || "there";
+  const body = `
+    <p style="color:rgba(255,255,255,.75);font-size:14px;line-height:1.6;margin:0 0 16px">
+      Hi ${esc(first)}, your detailing is complete — thank you for choosing Dr. Shiny!
+      Your total for invoice <strong style="color:#fff">${esc(args.invoiceNumber)}</strong> is
+      <strong style="color:${TEAL}">${formatMoney(args.totalCents)}</strong>. You can pay
+      securely online using the button below.
+    </p>
+    <a href="${encodeURI(args.payUrl)}"
+       style="display:inline-block;background:${TEAL};color:#06222a;font-weight:700;font-size:15px;text-decoration:none;padding:13px 26px;border-radius:10px;margin:4px 0 20px">
+      Pay ${formatMoney(args.totalCents)} now
+    </a>
+    <p style="color:rgba(255,255,255,.45);font-size:12px;line-height:1.5;margin:0">
+      Payment is processed securely by Square — we never see or store your card details.
+      If the button doesn't work, copy and paste this link:<br/>
+      <span style="color:rgba(255,255,255,.6);word-break:break-all">${esc(args.payUrl)}</span>
+    </p>`;
+  await send({
+    to: args.customerEmail,
+    replyTo: OWNER,
+    subject: `Payment link for invoice ${args.invoiceNumber} — Dr. Shiny`,
+    html: shell("Your payment link", body),
   });
 }
 

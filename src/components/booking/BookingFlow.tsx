@@ -30,6 +30,9 @@ import {
 import DateTimeStep, {
   type DateTimeValue,
 } from "@/components/booking/DateTimeStep";
+import Turnstile from "@/components/booking/Turnstile";
+
+const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 
 const tierIcon = { wash: CarIcon, deluxe: SparkleIcon, complete: ShieldIcon };
 
@@ -80,6 +83,7 @@ export default function BookingFlow({
   });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
 
   const location = locationTypes.find((l) => l.id === locationType)!;
   const durationMinutes = tierId ? bookingDurationMinutes(tierId, addonIds) : 0;
@@ -122,13 +126,17 @@ export default function BookingFlow({
       setError("Please enter the address where we should come.");
       return;
     }
+    if (turnstileEnabled && !captchaToken) {
+      setError("Please complete the verification check below.");
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
       const res = await fetch("/api/booking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draft),
+        body: JSON.stringify({ ...draft, turnstileToken: captchaToken }),
       });
       const data = await res.json();
       if (res.status === 409) {
@@ -433,6 +441,8 @@ export default function BookingFlow({
                       className={fieldClass}
                     />
                   </div>
+
+                  <Turnstile onToken={setCaptchaToken} />
 
                   {error && <p className="text-sm text-red-600">{error}</p>}
 

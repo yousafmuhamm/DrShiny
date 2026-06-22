@@ -22,17 +22,47 @@ import {
 } from "@/lib/email";
 import { upsertCustomerForBooking } from "@/lib/admin-data";
 import { shopAddress } from "@/lib/site";
+import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { verifyTurnstile } from "@/lib/turnstile";
 
 export const dynamic = "force-dynamic";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: Request) {
+  // ── Abuse guards (before any DB write or email) ──────────────────────────
+  // A pending booking holds the time slot, so an unthrottled endpoint lets an
+  // attacker occupy the whole calendar and spam emails. Two layers: a per-IP
+  // rate limit and a Turnstile CAPTCHA token (both no-op until configured).
+  const ip = clientIp(request);
+  const burst = rateLimit(`booking:burst:${ip}`, 5, 60_000); // 5 / minute
+  const hourly = rateLimit(`booking:hour:${ip}`, 20, 60 * 60_000); // 20 / hour
+  if (!burst.ok || !hourly.ok) {
+    return NextResponse.json(
+      { error: "Too many requests. Please wait a moment and try again." },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(Math.max(burst.retryAfterSeconds, hourly.retryAfterSeconds)),
+        },
+      },
+    );
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const turnstileToken =
+    typeof body.turnstileToken === "string" ? body.turnstileToken : undefined;
+  if (!(await verifyTurnstile(turnstileToken, ip))) {
+    return NextResponse.json(
+      { error: "Could not verify you're human. Please refresh and try again." },
+      { status: 400 },
+    );
   }
 
   const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");

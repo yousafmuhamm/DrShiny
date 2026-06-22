@@ -19,6 +19,20 @@ import type {
 const BOOKING_COLS =
   "id, created_at, service_id, service_name, vehicle, addons, location_type, start_at, end_at, duration_minutes, name, email, phone, address, notes, status, reviewed_at, reviewed_by, decline_reason, source, customer_id";
 
+/**
+ * Sanitize a free-text search term before embedding it in a PostgREST `.or()`
+ * filter string. Commas, parentheses, backslashes and the `*`/`%` wildcards are
+ * structural in that syntax — left unescaped, a crafted term could alter the
+ * query (filter injection). We strip them and cap the length.
+ */
+function sanitizeSearchTerm(raw: string): string {
+  return raw
+    .replace(/[,()\\*%]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+}
+
 // ── Bookings ────────────────────────────────────────────────────────────────
 
 /** Pending requests, oldest first (FIFO review queue). */
@@ -81,7 +95,7 @@ export async function listBookings(
   if (filter.status && filter.status !== "all") {
     q = q.eq("status", filter.status);
   }
-  const search = filter.search?.trim();
+  const search = sanitizeSearchTerm(filter.search ?? "");
   if (search) {
     const like = `%${search}%`;
     q = q.or(`name.ilike.${like},email.ilike.${like},phone.ilike.${like}`);
@@ -167,7 +181,7 @@ export async function listCustomers(search?: string): Promise<CustomerRow[]> {
     .select("*")
     .order("created_at", { ascending: false })
     .limit(500);
-  const s = search?.trim();
+  const s = sanitizeSearchTerm(search ?? "");
   if (s) {
     const like = `%${s}%`;
     q = q.or(`name.ilike.${like},email.ilike.${like},phone.ilike.${like}`);

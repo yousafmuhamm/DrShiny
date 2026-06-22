@@ -86,6 +86,10 @@ export type InvoiceRow = {
   due_at: string | null;
   paid_at: string | null;
   notes: string | null;
+  square_payment_link_id: string | null;
+  square_payment_link_url: string | null;
+  square_order_id: string | null;
+  square_payment_id: string | null;
 };
 
 export type InvoiceLineItemRow = {
