@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getInvoiceDetail } from "@/lib/admin-data";
 import { supabaseConfigured } from "@/lib/supabase";
+import { squareConfigured } from "@/lib/square";
 import { formatUtcWhen, money } from "@/lib/admin-format";
 import {
   Card,
@@ -149,6 +150,8 @@ export default async function InvoiceDetailPage({
                 status={invoice.status}
                 outstandingCents={outstanding}
                 hasEmail={Boolean(customerEmail)}
+                squareEnabled={squareConfigured}
+                paymentLinkUrl={invoice.square_payment_link_url}
               />
             </div>
           </Card>
