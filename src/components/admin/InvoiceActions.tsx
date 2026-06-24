@@ -127,13 +127,19 @@ export default function InvoiceActions({
         </button>
       )}
 
-      {squareEnabled && !isVoid && !isPaid && (
+      {!isVoid && !isPaid && (
         <button
           type="button"
-          disabled={busy || !hasEmail}
+          disabled={busy || !hasEmail || !squareEnabled}
           onClick={sendPaymentLink}
           className={primaryBtn}
-          title={hasEmail ? "" : "No customer email on file"}
+          title={
+            !squareEnabled
+              ? "Add SQUARE_ACCESS_TOKEN + SQUARE_LOCATION_ID to .env.local to enable"
+              : !hasEmail
+                ? "No customer email on file"
+                : ""
+          }
         >
           {linkUrl ? "Resend card payment link" : "Send card payment link"}
         </button>
