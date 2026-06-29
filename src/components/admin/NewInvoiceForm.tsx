@@ -33,7 +33,7 @@ export default function NewInvoiceForm({ seed }: { seed: InvoiceSeed }) {
       dollars: centsToDollars(li.unitCents),
     })),
   );
-  const [taxDollars, setTaxDollars] = useState("");
+  const [taxPercent, setTaxPercent] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [notes, setNotes] = useState("");
   const [customerName, setCustomerName] = useState(seed.customerName ?? "");
@@ -59,7 +59,8 @@ export default function NewInvoiceForm({ seed }: { seed: InvoiceSeed }) {
       sum + Math.round((parseFloat(l.dollars) || 0) * 100) * (l.quantity || 1),
     0,
   );
-  const taxCents = Math.round((parseFloat(taxDollars) || 0) * 100);
+  const taxRate = Math.max(0, parseFloat(taxPercent) || 0);
+  const taxCents = Math.round((subtotalCents * taxRate) / 100);
   const totalCents = subtotalCents + taxCents;
 
   async function submit() {
@@ -222,15 +223,15 @@ export default function NewInvoiceForm({ seed }: { seed: InvoiceSeed }) {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className={fieldLabel}>Tax $ (optional)</label>
+          <label className={fieldLabel}>Tax % (optional)</label>
           <input
             type="number"
             min={0}
             step="0.01"
             className={input}
-            value={taxDollars}
-            placeholder="0.00"
-            onChange={(e) => setTaxDollars(e.target.value)}
+            value={taxPercent}
+            placeholder="5"
+            onChange={(e) => setTaxPercent(e.target.value)}
           />
         </div>
         <div>
@@ -256,7 +257,9 @@ export default function NewInvoiceForm({ seed }: { seed: InvoiceSeed }) {
 
       <div className="space-y-1 rounded-xl bg-slate-50 p-4 text-sm">
         <Row label="Subtotal" value={money(subtotalCents)} />
-        {taxCents > 0 && <Row label="Tax" value={money(taxCents)} />}
+        {taxCents > 0 && (
+          <Row label={`Tax (${taxRate}%)`} value={money(taxCents)} />
+        )}
         <div className="flex items-center justify-between border-t border-slate-200 pt-1 font-display text-base font-extrabold text-navy-900">
           <span>Total</span>
           <span>{money(totalCents)}</span>
