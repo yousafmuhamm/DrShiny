@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { getBooking, getCustomer } from "@/lib/admin-data";
 import { supabaseConfigured } from "@/lib/supabase";
 import {
-  estimateTotalCents,
-  vehicleSizes,
   type VehicleSize,
 } from "@/lib/booking";
+import { activePricing } from "@/lib/pricing-config";
+import { getPricingConfig } from "@/lib/pricing-data";
 import { Card, CardHeader, PageTitle } from "@/components/admin/ui";
 import NewInvoiceForm, {
   type InvoiceSeed,
@@ -23,6 +23,7 @@ export default async function NewInvoicePage({
 }) {
   const params = await searchParams;
   if (!supabaseConfigured) notFound();
+  const pricing = activePricing(await getPricingConfig());
 
   let seed: InvoiceSeed = { lineItems: [{ description: "", quantity: 1, unitCents: 0 }] };
 
@@ -30,16 +31,21 @@ export default async function NewInvoicePage({
     const b = await getBooking(params.booking);
     if (b) {
       const vehicleLabel =
-        vehicleSizes.find((v) => v.id === b.vehicle)?.label ?? b.vehicle;
-      const est = estimateTotalCents(
-        b.service_id,
-        b.vehicle as VehicleSize,
-        b.addons,
-      );
+        pricing.vehicleSizes.find((v) => v.id === b.vehicle)?.label ?? b.vehicle;
+      const service = pricing.services.find((s) => s.id === b.service_id);
+      const addonTotal = b.addons.reduce((sum, id) => {
+        const addon = pricing.addons.find((a) => a.id === id);
+        return sum + (addon?.priceCents ?? 0);
+      }, 0);
+      const est = service
+        ? service.prices[b.vehicle as VehicleSize] * 100 + addonTotal
+        : 0;
       seed = {
         bookingId: b.id,
         customerId: b.customer_id ?? undefined,
         customerName: b.name,
+        customerEmail: b.email,
+        customerPhone: b.phone,
         lineItems: [
           {
             description: `${b.service_name} (${vehicleLabel})`,
@@ -55,6 +61,8 @@ export default async function NewInvoicePage({
       seed = {
         customerId: c.id,
         customerName: c.name || c.email,
+        customerEmail: c.email,
+        customerPhone: c.phone || undefined,
         lineItems: [{ description: "", quantity: 1, unitCents: 0 }],
       };
     }
@@ -75,7 +83,7 @@ export default async function NewInvoicePage({
         }
       />
       <Card className="max-w-2xl">
-        <CardHeader title="Line items" subtitle="Prices are in CAD." />
+        <CardHeader title="Invoice details" subtitle="Prices are in CAD." />
         <div className="p-5">
           <NewInvoiceForm seed={seed} />
         </div>

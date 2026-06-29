@@ -6,7 +6,12 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-auth";
 import { getInvoiceDetail } from "@/lib/admin-data";
+import {
+  createAndStoreInvoicePaymentLink,
+  invoiceOutstandingCents,
+} from "@/lib/invoice-payment-link";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { squareConfigured } from "@/lib/square";
 import { sendInvoiceEmail, type EmailInvoice } from "@/lib/email";
 import { formatUtcWhen } from "@/lib/admin-format";
 
@@ -42,6 +47,26 @@ export async function POST(request: Request) {
     );
   }
 
+  let payUrl = detail.invoice.square_payment_link_url || undefined;
+  let cardWarning: string | undefined;
+  const outstanding = invoiceOutstandingCents(detail);
+  if (
+    squareConfigured &&
+    !payUrl &&
+    outstanding > 0 &&
+    detail.invoice.status !== "paid" &&
+    detail.invoice.status !== "void"
+  ) {
+    try {
+      const link = await createAndStoreInvoicePaymentLink(detail);
+      payUrl = link.url;
+    } catch (err) {
+      cardWarning =
+        err instanceof Error ? err.message : "Could not create card payment link.";
+      console.error("invoice card link creation failed", err);
+    }
+  }
+
   const invoice: EmailInvoice = {
     number: detail.invoice.number || `INV-${detail.invoice.id.slice(0, 8)}`,
     customerName: detail.customer?.name || detail.booking?.name || "there",
@@ -49,12 +74,14 @@ export async function POST(request: Request) {
     lineItems: detail.lineItems.map((li) => ({
       description: li.description,
       quantity: li.quantity,
+      unitCents: li.unit_cents,
       amountCents: li.amount_cents,
     })),
     subtotalCents: detail.invoice.subtotal_cents,
     taxCents: detail.invoice.tax_cents,
     totalCents: detail.invoice.total_cents,
     amountPaidCents: detail.invoice.amount_paid_cents,
+    payUrl,
     dueLabel: detail.invoice.due_at
       ? formatUtcWhen(detail.invoice.due_at)
       : undefined,
@@ -79,5 +106,9 @@ export async function POST(request: Request) {
       .eq("id", id);
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({
+    ok: true,
+    cardLinkIncluded: Boolean(payUrl),
+    warning: cardWarning,
+  });
 }

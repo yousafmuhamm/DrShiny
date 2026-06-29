@@ -11,8 +11,14 @@ import CtaBanner from "@/components/sections/CtaBanner";
 import Contact from "@/components/sections/Contact";
 import Footer from "@/components/sections/Footer";
 import MobileCtaBar from "@/components/MobileCtaBar";
+import { activePricing } from "@/lib/pricing-config";
+import { getPricingConfig } from "@/lib/pricing-data";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const pricing = activePricing(await getPricingConfig());
+
   return (
     <>
       <Header />
@@ -20,7 +26,7 @@ export default function Home() {
         <Hero />
         <TrustBar />
         <About />
-        <Services />
+        <Services pricing={pricing} />
         <WhyChooseUs />
         <Testimonials />
         <ServiceArea />

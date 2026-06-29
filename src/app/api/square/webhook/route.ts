@@ -15,6 +15,7 @@ import { NextResponse } from "next/server";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { InvoiceRow } from "@/lib/supabase";
 import { verifySquareSignature } from "@/lib/square";
+import { sendPaymentReceivedEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
   const { error: payErr } = await supabase.from("payments").insert({
     invoice_id: invoice.id,
     amount_cents: paidCents,
-    method: "card",
+    method: payment.source_type === "GIFT_CARD" ? "gift_card" : "card",
     note: `Square payment ${paymentId}`,
   });
   if (payErr) {
@@ -114,18 +115,40 @@ export async function POST(request: Request) {
   }
 
   // Add to the customer's lifetime spend (once), mirroring the manual flow.
+  let customer: { lifetime_spend_cents: number; email: string; name: string | null } | null =
+    null;
   if (invoice.customer_id) {
     const { data: c } = await supabase
       .from("customers")
-      .select("lifetime_spend_cents")
+      .select("lifetime_spend_cents, email, name")
       .eq("id", invoice.customer_id)
-      .maybeSingle<{ lifetime_spend_cents: number }>();
+      .maybeSingle<{
+        lifetime_spend_cents: number;
+        email: string;
+        name: string | null;
+      }>();
+    customer = c ?? null;
     await supabase
       .from("customers")
       .update({
         lifetime_spend_cents: (c?.lifetime_spend_cents ?? 0) + invoice.total_cents,
       })
       .eq("id", invoice.customer_id);
+  }
+
+  // Send the customer a receipt. Email failures must not fail the webhook —
+  // the payment is already recorded; Square should not retry over a mail error.
+  if (customer?.email) {
+    try {
+      await sendPaymentReceivedEmail({
+        customerName: customer.name || "there",
+        customerEmail: customer.email,
+        invoiceNumber: invoice.number || invoice.id,
+        amountCents: paidCents,
+      });
+    } catch (err) {
+      console.error("payment-received email failed", err);
+    }
   }
 
   return NextResponse.json({ ok: true, applied: true });
@@ -135,5 +158,6 @@ type SquarePayment = {
   id?: string;
   status?: string;
   order_id?: string;
+  source_type?: string;
   amount_money?: { amount?: number; currency?: string };
 };

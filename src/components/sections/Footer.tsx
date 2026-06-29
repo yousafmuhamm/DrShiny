@@ -14,6 +14,12 @@ const quickLinks = navItems.filter(
   (item, i, arr) => arr.findIndex((x) => x.label === item.label) === i
 );
 
+const socialLinks = [
+  { href: site.social.facebook, label: "Facebook", Icon: FacebookIcon },
+  { href: site.social.instagram, label: "Instagram", Icon: InstagramIcon },
+  { href: site.social.google, label: "Google Business Profile", Icon: GoogleIcon },
+].filter((s) => s.href);
+
 export default function Footer() {
   return (
     <footer className="border-t border-white/10 bg-navy-950 pb-28 pt-16 sm:pb-16">
@@ -26,29 +32,22 @@ export default function Footer() {
               {site.city}&rsquo;s premium mobile car wash and detailing service.
               We bring the shine to you.
             </p>
-            <div className="mt-5 flex gap-3">
-              <a
-                href={site.social.facebook}
-                aria-label="Facebook"
-                className="grid h-10 w-10 place-items-center rounded-full bg-white/5 text-white/80 transition-colors hover:bg-teal-500 hover:text-white"
-              >
-                <FacebookIcon className="h-5 w-5" />
-              </a>
-              <a
-                href={site.social.instagram}
-                aria-label="Instagram"
-                className="grid h-10 w-10 place-items-center rounded-full bg-white/5 text-white/80 transition-colors hover:bg-teal-500 hover:text-white"
-              >
-                <InstagramIcon className="h-5 w-5" />
-              </a>
-              <a
-                href={site.social.google}
-                aria-label="Google Business Profile"
-                className="grid h-10 w-10 place-items-center rounded-full bg-white/5 text-white/80 transition-colors hover:bg-teal-500 hover:text-white"
-              >
-                <GoogleIcon className="h-5 w-5" />
-              </a>
-            </div>
+            {socialLinks.length > 0 && (
+              <div className="mt-5 flex gap-3">
+                {socialLinks.map(({ href, label, Icon }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    aria-label={label}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="grid h-10 w-10 place-items-center rounded-full bg-white/5 text-white/80 transition-colors hover:bg-teal-500 hover:text-white"
+                  >
+                    <Icon className="h-5 w-5" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Quick links */}

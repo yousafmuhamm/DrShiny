@@ -7,7 +7,13 @@ import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 export default function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/admin";
+  // Only allow internal admin paths — never an attacker-supplied absolute URL
+  // (e.g. ?next=https://evil.com) or a protocol-relative //evil.com redirect.
+  const rawNext = params.get("next") || "/admin";
+  const next =
+    rawNext.startsWith("/admin") && !rawNext.startsWith("//")
+      ? rawNext
+      : "/admin";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

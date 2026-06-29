@@ -18,7 +18,9 @@ const ghostBtn =
 const METHODS: { id: PaymentMethod; label: string }[] = [
   { id: "cash", label: "Cash" },
   { id: "etransfer", label: "E-transfer" },
-  { id: "card", label: "Card" },
+  { id: "card", label: "Card / debit" },
+  { id: "gift_card", label: "Square gift card" },
+  { id: "voucher", label: "Voucher" },
   { id: "other", label: "Other" },
 ];
 
@@ -28,6 +30,7 @@ export default function InvoiceActions({
   outstandingCents,
   hasEmail,
   squareEnabled,
+  missingSquareEnv,
   paymentLinkUrl,
 }: {
   invoiceId: string;
@@ -35,6 +38,7 @@ export default function InvoiceActions({
   outstandingCents: number;
   hasEmail: boolean;
   squareEnabled: boolean;
+  missingSquareEnv: string[];
   paymentLinkUrl: string | null;
 }) {
   const router = useRouter();
@@ -53,7 +57,7 @@ export default function InvoiceActions({
     url: string,
     body: Record<string, unknown>,
     httpMethod = "POST",
-  ) {
+  ): Promise<Record<string, unknown> | null> {
     setBusy(true);
     setError(null);
     try {
@@ -66,16 +70,31 @@ export default function InvoiceActions({
       if (!res.ok) {
         setError(data.error || "Something went wrong.");
         setBusy(false);
-        return false;
+        return null;
       }
       router.refresh();
       setBusy(false);
-      return true;
+      return data;
     } catch {
       setError("Network error. Try again.");
       setBusy(false);
-      return false;
+      return null;
     }
+  }
+
+  async function sendInvoice() {
+    setNotice(null);
+    const data = await call("/api/admin/invoices/send", { id: invoiceId });
+    if (!data) return;
+    if (typeof data.warning === "string") {
+      setNotice(`Invoice emailed. Card link was not included: ${data.warning}`);
+      return;
+    }
+    setNotice(
+      data.cardLinkIncluded
+        ? "Invoice emailed with cash, e-transfer, and Square card/gift card options."
+        : "Invoice emailed with cash and e-transfer options.",
+    );
   }
 
   async function sendPaymentLink() {
@@ -96,8 +115,8 @@ export default function InvoiceActions({
       setLinkUrl(data.url ?? null);
       setNotice(
         data.emailed
-          ? "Payment link emailed to the customer."
-          : data.warning || "Payment link created.",
+          ? "Square invoice link emailed to the customer."
+          : data.warning || "Square invoice link created.",
       );
       router.refresh();
     } catch {
@@ -119,7 +138,7 @@ export default function InvoiceActions({
         <button
           type="button"
           disabled={busy || !hasEmail}
-          onClick={() => call("/api/admin/invoices/send", { id: invoiceId })}
+          onClick={sendInvoice}
           className={darkBtn}
           title={hasEmail ? "" : "No customer email on file"}
         >
@@ -128,27 +147,37 @@ export default function InvoiceActions({
       )}
 
       {!isVoid && !isPaid && (
-        <button
-          type="button"
-          disabled={busy || !hasEmail || !squareEnabled}
-          onClick={sendPaymentLink}
-          className={primaryBtn}
-          title={
-            !squareEnabled
-              ? "Add SQUARE_ACCESS_TOKEN + SQUARE_LOCATION_ID to .env.local to enable"
-              : !hasEmail
-                ? "No customer email on file"
-                : ""
-          }
-        >
-          {linkUrl ? "Resend card payment link" : "Send card payment link"}
-        </button>
+        <>
+          <button
+            type="button"
+            disabled={busy || !hasEmail || !squareEnabled}
+            onClick={sendPaymentLink}
+            className={primaryBtn}
+            title={
+              !squareEnabled
+                ? `Missing Square env: ${missingSquareEnv.join(", ")}`
+                : !hasEmail
+                  ? "No customer email on file"
+                  : ""
+            }
+          >
+            {linkUrl ? "Resend Square invoice link" : "Send Square invoice link"}
+          </button>
+          {!squareEnabled && (
+            <p className="text-xs leading-5 text-amber-700">
+              Square payment links need {missingSquareEnv.join(", ")} in{" "}
+              <code className="rounded bg-amber-50 px-1">.env.local</code>.
+              Webhook keys can stay empty for now. Restart the dev server after
+              updating Square access and location.
+            </p>
+          )}
+        </>
       )}
 
       {linkUrl && (
         <div className="rounded-lg border border-slate-200 p-3">
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Square payment link
+            Square invoice link
           </p>
           <p className="break-all text-xs text-slate-600">{linkUrl}</p>
           <button
@@ -224,7 +253,10 @@ export default function InvoiceActions({
                 method,
                 note,
               });
-              if (ok) setPayOpen(false);
+              if (ok) {
+                setNotice("Payment recorded.");
+                setPayOpen(false);
+              }
             }}
             className={primaryBtn}
           >

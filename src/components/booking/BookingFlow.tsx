@@ -4,21 +4,16 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   addonPriceLabel,
-  addons,
-  bookingDurationMinutes,
-  estimateTotalCents,
   formatDate,
   formatMoney,
-  hasEstimatedTotal,
   locationTypes,
   minutesToLabel,
   minutesToTimeLabel,
-  services,
-  vehicleSizes,
   type BookingDraft,
   type LocationType,
   type VehicleSize,
 } from "@/lib/booking";
+import type { PricingConfig } from "@/lib/pricing-config";
 import { shopAddress } from "@/lib/site";
 import {
   CarIcon,
@@ -43,6 +38,7 @@ const fieldClass =
 const labelClass = "mb-1.5 block text-sm font-medium text-navy-900/80";
 
 type BookingFlowProps = {
+  pricing: PricingConfig;
   initialVehicle?: VehicleSize;
   initialTierId?: string;
   initialLocationType?: LocationType;
@@ -51,6 +47,7 @@ type BookingFlowProps = {
 };
 
 export default function BookingFlow({
+  pricing,
   initialVehicle = "sedan",
   initialTierId = "",
   initialLocationType = "mobile",
@@ -84,11 +81,23 @@ export default function BookingFlow({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
+  const { services, addons, vehicleSizes } = pricing;
 
   const location = locationTypes.find((l) => l.id === locationType)!;
-  const durationMinutes = tierId ? bookingDurationMinutes(tierId, addonIds) : 0;
-  const totalCents = tierId ? estimateTotalCents(tierId, vehicle, addonIds) : 0;
-  const totalIsEstimate = hasEstimatedTotal(addonIds);
+  const tier = services.find((s) => s.id === tierId);
+  const selectedAddons = addonIds
+    .map((id) => addons.find((a) => a.id === id))
+    .filter((addon): addon is (typeof addons)[number] => Boolean(addon));
+  const durationMinutes =
+    (tier?.durationMinutes ?? 0) +
+    selectedAddons.reduce((sum, addon) => sum + addon.addMinutes, 0);
+  const totalCents = tier
+    ? tier.prices[vehicle] * 100 +
+      selectedAddons.reduce((sum, addon) => sum + (addon.priceCents ?? 0), 0)
+    : 0;
+  const totalIsEstimate = selectedAddons.some(
+    (addon) => addon.priceType === "from" || addon.priceType === "quote",
+  );
 
   // Changing service or add-ons can shift availability — clear the chosen slot.
   function changeTier(id: string) {
@@ -166,6 +175,7 @@ export default function BookingFlow({
       <div className="mt-8 rounded-2xl bg-cloud p-5 shadow-2xl shadow-black/30 sm:p-8">
         {done ? (
           <SuccessPanel
+            pricing={pricing}
             draft={draft}
             totalCents={totalCents}
             totalIsEstimate={totalIsEstimate}
@@ -378,6 +388,7 @@ export default function BookingFlow({
               <section aria-labelledby="step-details">
                 <StepHeading id="step-details" title="Your details" />
                 <OrderSummary
+                  pricing={pricing}
                   draft={draft}
                   totalCents={totalCents}
                   totalIsEstimate={totalIsEstimate}
@@ -556,21 +567,24 @@ function whenLabel(draft: BookingDraft): string {
 }
 
 function OrderSummary({
+  pricing,
   draft,
   totalCents,
   totalIsEstimate,
 }: {
+  pricing: PricingConfig;
   draft: BookingDraft;
   totalCents: number;
   totalIsEstimate: boolean;
 }) {
-  const tierName = services.find((s) => s.id === draft.tierId)?.name ?? "—";
+  const tierName =
+    pricing.services.find((s) => s.id === draft.tierId)?.name ?? "—";
   const vehicleLabel =
-    vehicleSizes.find((v) => v.id === draft.vehicle)?.label ?? "";
+    pricing.vehicleSizes.find((v) => v.id === draft.vehicle)?.label ?? "";
   const locationLabel =
     locationTypes.find((l) => l.id === draft.locationType)?.label ?? "";
   const addonLabels = draft.addonIds.map(
-    (id) => addons.find((a) => a.id === id)?.label ?? id,
+    (id) => pricing.addons.find((a) => a.id === id)?.label ?? id,
   );
   const total = totalIsEstimate
     ? `From ${formatMoney(totalCents)}`
@@ -657,10 +671,12 @@ function Field({
 }
 
 function SuccessPanel({
+  pricing,
   draft,
   totalCents,
   totalIsEstimate,
 }: {
+  pricing: PricingConfig;
   draft: BookingDraft;
   totalCents: number;
   totalIsEstimate: boolean;
@@ -682,6 +698,7 @@ function SuccessPanel({
       </p>
       <div className="mx-auto mt-6 max-w-md text-left">
         <OrderSummary
+          pricing={pricing}
           draft={draft}
           totalCents={totalCents}
           totalIsEstimate={totalIsEstimate}

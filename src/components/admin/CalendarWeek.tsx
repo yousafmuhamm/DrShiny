@@ -9,6 +9,7 @@ import {
   availableDates,
 } from "@/lib/booking";
 import type { CalendarEvent } from "@/lib/admin-data";
+import type { PricingConfig } from "@/lib/pricing-config";
 import Modal from "@/components/admin/Modal";
 import NewBookingForm from "@/components/admin/NewBookingForm";
 import { Card } from "@/components/admin/ui";
@@ -22,6 +23,7 @@ const fieldLabel =
   "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500";
 
 export default function CalendarWeek({
+  pricing,
   weekStart,
   days,
   today,
@@ -31,6 +33,7 @@ export default function CalendarWeek({
   prevWeek,
   nextWeek,
 }: {
+  pricing: PricingConfig;
   weekStart: string;
   days: string[];
   today: string;
@@ -220,6 +223,7 @@ export default function CalendarWeek({
         wide
       >
         <NewBookingForm
+          pricing={pricing}
           initialDate={availableDates().includes(newDate) ? newDate : ""}
           onCreated={() => {
             setNewOpen(false);

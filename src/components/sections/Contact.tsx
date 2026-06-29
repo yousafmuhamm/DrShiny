@@ -11,8 +11,9 @@ import {
 } from "@/components/icons";
 import { services, vehicleSizes, site } from "@/lib/site";
 
-// To go live, create a Formspree form and paste the endpoint here (or wire EmailJS).
-const FORMSPREE_ENDPOINT = ""; // e.g. "https://formspree.io/f/xxxxxxx"
+// To go live, create a Formspree form and set NEXT_PUBLIC_FORMSPREE_ENDPOINT
+// (e.g. "https://formspree.io/f/xxxxxxx"). Until then the form runs in demo mode.
+const FORMSPREE_ENDPOINT = process.env.NEXT_PUBLIC_FORMSPREE_ENDPOINT ?? "";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -151,7 +152,7 @@ export default function Contact() {
                       type="tel"
                       required
                       autoComplete="tel"
-                      placeholder="403-555-0199"
+                      placeholder="403-123-4567"
                       className={fieldClass}
                     />
                   </div>

@@ -227,8 +227,17 @@ export function ReceiptIcon(props: IconProps) {
 export function SettingsIcon(props: IconProps) {
   return (
     <svg {...base} {...props}>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L16 2H8l-.6 2.5a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 3 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1c.6.5 1.3.9 2 1.2L8 22h8l.6-2.5c.7-.3 1.4-.7 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z" />
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 2.5v2.4M12 19.1v2.4M21.5 12h-2.4M4.9 12H2.5M18.7 5.3l-1.7 1.7M7 17l-1.7 1.7M18.7 18.7 17 17M7 7 5.3 5.3" />
+    </svg>
+  );
+}
+
+export function PricingIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3.5 12.5 12.5 3.5a2 2 0 0 1 1.4-.6h4.7A2 2 0 0 1 20.5 5v4.7a2 2 0 0 1-.6 1.4l-9 9a2 2 0 0 1-2.8 0L3.5 15.3a2 2 0 0 1 0-2.8z" />
+      <circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none" />
     </svg>
   );
 }

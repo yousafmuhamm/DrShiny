@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getInvoiceDetail } from "@/lib/admin-data";
 import { supabaseConfigured } from "@/lib/supabase";
-import { squareConfigured } from "@/lib/square";
+import { missingSquarePaymentEnv, squareConfigured } from "@/lib/square";
 import { formatUtcWhen, money } from "@/lib/admin-format";
 import {
   Card,
@@ -21,6 +21,8 @@ const METHOD_LABEL: Record<string, string> = {
   cash: "Cash",
   etransfer: "E-transfer",
   card: "Card",
+  gift_card: "Gift card",
+  voucher: "Voucher",
   other: "Other",
 };
 
@@ -151,6 +153,7 @@ export default async function InvoiceDetailPage({
                 outstandingCents={outstanding}
                 hasEmail={Boolean(customerEmail)}
                 squareEnabled={squareConfigured}
+                missingSquareEnv={missingSquarePaymentEnv()}
                 paymentLinkUrl={invoice.square_payment_link_url}
               />
             </div>

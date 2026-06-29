@@ -5,7 +5,6 @@ import { useState } from "react";
 const heroVideos = [
   "/videos/hero-detail-01.mp4",
   "/videos/hero-detail-02.mp4",
-  "/videos/hero-detail-03.mp4",
 ] as const;
 
 export function HeroVideoBackground() {
@@ -22,7 +21,7 @@ export function HeroVideoBackground() {
       muted
       playsInline
       preload="auto"
-      poster="/images/hero-bmw.jpg"
+      poster="/images/hero-detail.jpg"
       aria-hidden="true"
       tabIndex={-1}
       onEnded={playNextVideo}

@@ -1,7 +1,7 @@
 /**
- * Admin: record a manual payment against an invoice (cash, e-transfer, card,
- * other). Updates the invoice's paid total; when fully paid, marks it paid and
- * adds the amount to the customer's lifetime spend.
+ * Admin: record a manual payment against an invoice. Updates the invoice's paid
+ * total; when fully paid, marks it paid and adds the amount to the customer's
+ * lifetime spend.
  *
  *  POST { invoiceId, amountCents, method, note? }
  */
@@ -12,7 +12,14 @@ import type { InvoiceRow, PaymentMethod } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
-const METHODS: PaymentMethod[] = ["cash", "etransfer", "card", "other"];
+const METHODS: PaymentMethod[] = [
+  "cash",
+  "etransfer",
+  "card",
+  "gift_card",
+  "voucher",
+  "other",
+];
 
 export async function POST(request: Request) {
   const admin = await requireAdminApi();

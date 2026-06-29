@@ -1,18 +1,14 @@
 import { NextResponse } from "next/server";
 import {
-  addons,
   availableDates,
-  bookingDurationMinutes,
   candidateStartMinutes,
-  estimateTotalCents,
   formatDate,
-  getTier,
-  hasEstimatedTotal,
   locationTypes,
   minutesToTimeLabel,
-  vehicleSizes,
   type VehicleSize,
 } from "@/lib/booking";
+import { activePricing } from "@/lib/pricing-config";
+import { getPricingConfig } from "@/lib/pricing-data";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { calgaryWallToUtc } from "@/lib/time";
 import {
@@ -28,6 +24,12 @@ import { verifyTurnstile } from "@/lib/turnstile";
 export const dynamic = "force-dynamic";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Accept any phone with 10–15 digits once separators/country code are stripped. */
+function isValidPhone(value: string): boolean {
+  const digits = value.replace(/\D/g, "");
+  return digits.length >= 10 && digits.length <= 15;
+}
 
 export async function POST(request: Request) {
   // ── Abuse guards (before any DB write or email) ──────────────────────────
@@ -77,15 +79,18 @@ export async function POST(request: Request) {
   const address = str(body.address);
   const notes = str(body.notes);
   const addonIds = Array.isArray(body.addonIds)
-    ? (body.addonIds as unknown[]).map((v) => String(v)).filter((id) =>
-        addons.some((a) => a.id === id),
-      )
+    ? (body.addonIds as unknown[]).map((v) => String(v))
     : [];
 
-  const tier = getTier(tierId);
+  const pricing = activePricing(await getPricingConfig());
+  const tier = pricing.services.find((s) => s.id === tierId);
   const location = locationTypes.find((l) => l.id === locationType);
+  const selectedAddons = addonIds
+    .map((id) => pricing.addons.find((a) => a.id === id))
+    .filter((addon): addon is (typeof pricing.addons)[number] => Boolean(addon));
+  const validAddonIds = selectedAddons.map((addon) => addon.id);
 
-  if (!tier || !vehicleSizes.some((v) => v.id === vehicle)) {
+  if (!tier || !pricing.vehicleSizes.some((v) => v.id === vehicle)) {
     return NextResponse.json(
       { error: "Please choose a service and vehicle size." },
       { status: 400 },
@@ -104,7 +109,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const durationMinutes = bookingDurationMinutes(tierId, addonIds);
+  const durationMinutes =
+    tier.durationMinutes +
+    selectedAddons.reduce((sum, addon) => sum + addon.addMinutes, 0);
   if (!candidateStartMinutes(durationMinutes).includes(startMinutes)) {
     return NextResponse.json(
       { error: "That start time isn't available for this service." },
@@ -114,6 +121,12 @@ export async function POST(request: Request) {
   if (!name || !phone) {
     return NextResponse.json(
       { error: "Name and phone are required." },
+      { status: 400 },
+    );
+  }
+  if (!isValidPhone(phone)) {
+    return NextResponse.json(
+      { error: "Please enter a valid phone number." },
       { status: 400 },
     );
   }
@@ -139,12 +152,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const totalCents = estimateTotalCents(tierId, vehicle, addonIds);
-  const totalIsEstimate = hasEstimatedTotal(addonIds);
-  const vehicleLabel = vehicleSizes.find((v) => v.id === vehicle)?.label ?? vehicle;
-  const addonLabels = addonIds.map(
-    (id) => addons.find((a) => a.id === id)?.label ?? id,
+  const totalCents =
+    tier.prices[vehicle] * 100 +
+    selectedAddons.reduce((sum, addon) => sum + (addon.priceCents ?? 0), 0);
+  const totalIsEstimate = selectedAddons.some(
+    (addon) => addon.priceType === "from" || addon.priceType === "quote",
   );
+  const vehicleLabel =
+    pricing.vehicleSizes.find((v) => v.id === vehicle)?.label ?? vehicle;
+  const addonLabels = selectedAddons.map((addon) => addon.label);
   const whenLabel = `${formatDate(date)}, ${minutesToTimeLabel(startMinutes)}`;
   const resolvedAddress = location.requiresAddress ? address : shopAddress;
 
@@ -166,7 +182,7 @@ export async function POST(request: Request) {
         service_id: tierId,
         service_name: tier.name,
         vehicle,
-        addons: addonIds,
+        addons: validAddonIds,
         location_type: locationType,
         start_at: startUtc.toISOString(),
         end_at: endUtc.toISOString(),

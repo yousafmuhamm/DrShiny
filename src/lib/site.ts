@@ -9,7 +9,7 @@ export const site = {
   tagline: "Premium care. Delivered to you.",
   description:
     "Professional mobile car wash and detailing in Calgary, AB. We come to you and make your car shine like new.",
-  url: "https://drshiny.example.com", // TODO: replace with live domain
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://drshinycarwash.com",
   phoneDisplay: "403-617-4558",
   phoneHref: "tel:+14036174558",
   email: "drshinycarwash@gmail.com",
@@ -18,10 +18,12 @@ export const site = {
   regionName: "Alberta",
   country: "CA",
   hours: "Mon – Sun: 8:00 AM – 9:30 PM",
+  // Paste the full profile URLs when ready. Empty entries are hidden in the UI,
+  // so dead "https://facebook.com/" links never ship.
   social: {
-    facebook: "https://facebook.com/",
-    instagram: "https://instagram.com/",
-    google: "https://www.google.com/maps",
+    facebook: "",
+    instagram: "",
+    google: "",
   },
 } as const;
 
@@ -150,8 +152,12 @@ export const locationTypes: {
   },
 ];
 
-/** TODO: replace with the real shop address before launch. */
-export const shopAddress = "TODO: shop address, Calgary, AB";
+/**
+ * Drop-off shop address. Set SHOP_ADDRESS in the environment (or edit this
+ * fallback) before launch — it appears in drop-off booking confirmations.
+ */
+export const shopAddress =
+  process.env.SHOP_ADDRESS || "Address provided on confirmation, Calgary, AB";
 
 export type AddonPriceType = "fixed" | "from" | "quote";
 

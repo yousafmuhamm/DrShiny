@@ -5,11 +5,11 @@ import Footer from "@/components/sections/Footer";
 import BookingFlow from "@/components/booking/BookingFlow";
 import {
   locationTypes,
-  services,
-  vehicleSizes,
   type LocationType,
   type VehicleSize,
 } from "@/lib/booking";
+import { activePricing } from "@/lib/pricing-config";
+import { getPricingConfig } from "@/lib/pricing-data";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -45,13 +45,14 @@ export default async function BookPage({
   const requestedVehicle = firstValue(query.vehicle);
   const requestedService = firstValue(query.service);
   const requestedPriority = firstValue(query.priority);
+  const pricing = activePricing(await getPricingConfig());
 
-  const initialVehicle = vehicleSizes.some(
+  const initialVehicle = pricing.vehicleSizes.some(
     (vehicle) => vehicle.id === requestedVehicle,
   )
     ? (requestedVehicle as VehicleSize)
     : "sedan";
-  const initialTierId = services.some(
+  const initialTierId = pricing.services.some(
     (service) => service.id === requestedService,
   )
     ? requestedService
@@ -97,6 +98,7 @@ export default async function BookPage({
           </div>
 
           <BookingFlow
+            pricing={pricing}
             initialVehicle={initialVehicle}
             initialTierId={initialTierId}
             initialLocationType={initialLocationType}

@@ -8,12 +8,14 @@
  */
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-auth";
+import { upsertCustomerForBooking } from "@/lib/admin-data";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { InvoiceStatus } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
 type LineInput = { description: string; quantity: number; unitCents: number };
+type CustomerInput = { name: string; email: string; phone: string };
 
 function parseLineItems(raw: unknown): LineInput[] {
   if (!Array.isArray(raw)) return [];
@@ -27,6 +29,17 @@ function parseLineItems(raw: unknown): LineInput[] {
       return { description, quantity, unitCents };
     })
     .filter((li) => li.description && li.unitCents >= 0);
+}
+
+function parseCustomer(raw: unknown): CustomerInput | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const name = typeof o.name === "string" ? o.name.trim() : "";
+  const email =
+    typeof o.email === "string" ? o.email.trim().toLowerCase() : "";
+  const phone = typeof o.phone === "string" ? o.phone.trim() : "";
+  if (!email) return null;
+  return { name, email, phone };
 }
 
 /** "DS-20260621-3F2A" style human invoice number. */
@@ -50,10 +63,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const customerId =
+  let customerId =
     typeof body.customerId === "string" && body.customerId ? body.customerId : null;
   const bookingId =
     typeof body.bookingId === "string" && body.bookingId ? body.bookingId : null;
+  const customer = parseCustomer(body.customer);
   const lineItems = parseLineItems(body.lineItems);
   const taxCents = Math.max(0, Math.round(Number(body.taxCents) || 0));
   const dueAt = typeof body.dueAt === "string" && body.dueAt ? body.dueAt : null;
@@ -73,6 +87,27 @@ export async function POST(request: Request) {
   const totalCents = subtotalCents + taxCents;
 
   const supabase = getSupabase();
+
+  if (!customerId && customer) {
+    customerId = await upsertCustomerForBooking({
+      email: customer.email,
+      name: customer.name,
+      phone: customer.phone,
+    });
+    if (!customerId) {
+      return NextResponse.json(
+        { error: "Could not create customer." },
+        { status: 500 },
+      );
+    }
+  }
+
+  if (!customerId && !bookingId) {
+    return NextResponse.json(
+      { error: "Add a customer email for this invoice." },
+      { status: 400 },
+    );
+  }
 
   const { data: invoice, error } = await supabase
     .from("invoices")

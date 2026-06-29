@@ -101,7 +101,13 @@ export type InvoiceLineItemRow = {
   amount_cents: number;
 };
 
-export type PaymentMethod = "cash" | "etransfer" | "card" | "other";
+export type PaymentMethod =
+  | "cash"
+  | "etransfer"
+  | "card"
+  | "gift_card"
+  | "voucher"
+  | "other";
 
 export type PaymentRow = {
   id: string;

@@ -95,6 +95,14 @@ export default function Header() {
 
         <div className="flex items-center gap-2">
           <a
+            href="https://app.squareup.com/gift/MLGPEYW1AY3KM/order"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-display hidden items-center rounded-full border border-teal-400/60 bg-teal-500/10 px-5 py-2.5 text-sm font-semibold uppercase tracking-wide text-teal-300 transition-colors hover:border-teal-400 hover:bg-teal-500/20 hover:text-teal-200 lg:inline-flex"
+          >
+            Buy Gift Cards
+          </a>
+          <a
             href="/book"
             className="font-display hidden items-center rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold uppercase tracking-wide text-white transition-colors hover:border-teal-400 hover:text-teal-300 lg:inline-flex"
           >
@@ -151,6 +159,15 @@ export default function Header() {
             </li>
           ))}
           <li className="pt-2">
+            <a
+              href="https://app.squareup.com/gift/MLGPEYW1AY3KM/order"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="mb-2 flex items-center justify-center rounded-full border border-teal-400/60 bg-teal-500/10 px-5 py-3 font-display font-semibold uppercase tracking-wide text-teal-300"
+            >
+              Buy Gift Cards
+            </a>
             <a
               href="/book"
               onClick={() => setOpen(false)}

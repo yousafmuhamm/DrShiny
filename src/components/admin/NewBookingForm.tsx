@@ -3,17 +3,14 @@
 import { useEffect, useState } from "react";
 import {
   addonPriceLabel,
-  addons,
   availableDates,
-  bookingDurationMinutes,
   formatDate,
   locationTypes,
   minutesToTimeLabel,
-  services,
-  vehicleSizes,
   type LocationType,
   type VehicleSize,
 } from "@/lib/booking";
+import type { PricingConfig } from "@/lib/pricing-config";
 
 type Slot = { startMinutes: number; label: string; available: boolean };
 
@@ -22,16 +19,18 @@ const input =
 const label = "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500";
 
 export default function NewBookingForm({
+  pricing,
   initialDate = "",
   onCreated,
   onCancel,
 }: {
+  pricing: PricingConfig;
   initialDate?: string;
   onCreated: () => void;
   onCancel: () => void;
 }) {
   const dates = availableDates();
-  const [tierId, setTierId] = useState(services[0].id);
+  const [tierId, setTierId] = useState(pricing.services[0]?.id ?? "");
   const [vehicle, setVehicle] = useState<VehicleSize>("sedan");
   const [locationType, setLocationType] = useState<LocationType>("mobile");
   const [addonIds, setAddonIds] = useState<string[]>([]);
@@ -53,7 +52,13 @@ export default function NewBookingForm({
 
   const requiresAddress =
     locationTypes.find((l) => l.id === locationType)?.requiresAddress ?? false;
-  const duration = bookingDurationMinutes(tierId, addonIds);
+  const selectedService = pricing.services.find((service) => service.id === tierId);
+  const selectedAddons = pricing.addons.filter((addon) =>
+    addonIds.includes(addon.id),
+  );
+  const duration =
+    (selectedService?.durationMinutes ?? 0) +
+    selectedAddons.reduce((sum, addon) => sum + addon.addMinutes, 0);
   const addonsKey = addonIds.join(",");
 
   // The availability request we want to be showing results for.
@@ -152,7 +157,7 @@ export default function NewBookingForm({
             value={tierId}
             onChange={(e) => setTierId(e.target.value)}
           >
-            {services.map((s) => (
+            {pricing.services.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
@@ -166,7 +171,7 @@ export default function NewBookingForm({
             value={vehicle}
             onChange={(e) => setVehicle(e.target.value as VehicleSize)}
           >
-            {vehicleSizes.map((v) => (
+            {pricing.vehicleSizes.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.label}
               </option>
@@ -193,7 +198,7 @@ export default function NewBookingForm({
       <div>
         <label className={label}>Add-ons</label>
         <div className="flex flex-wrap gap-2">
-          {addons.map((a) => {
+          {pricing.addons.map((a) => {
             const checked = addonIds.includes(a.id);
             return (
               <button

@@ -3,6 +3,8 @@ import { getCalendarEvents } from "@/lib/admin-data";
 import { supabaseConfigured } from "@/lib/supabase";
 import { calgaryWallToUtc } from "@/lib/time";
 import { businessHours } from "@/lib/site";
+import { activePricing } from "@/lib/pricing-config";
+import { getPricingConfig } from "@/lib/pricing-data";
 import { Card, EmptyState, PageTitle } from "@/components/admin/ui";
 import CalendarWeek from "@/components/admin/CalendarWeek";
 
@@ -58,6 +60,7 @@ export default async function CalendarPage({
   const events = supabaseConfigured
     ? await getCalendarEvents(fromIso, toIso)
     : [];
+  const pricing = activePricing(await getPricingConfig());
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
 
@@ -77,6 +80,7 @@ export default async function CalendarPage({
         </Card>
       ) : (
         <CalendarWeek
+          pricing={pricing}
           weekStart={start}
           days={days}
           today={today}

@@ -36,8 +36,8 @@ export default function About() {
           <div className="relative aspect-video overflow-hidden rounded-2xl shadow-2xl shadow-black/30 ring-1 ring-navy-900/10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/about-headlight.jpg"
-              alt="A detailer carefully cleaning a headlight by hand with a soapy sponge"
+              src="/images/about-detailing.jpg"
+              alt="A detailer hand-finishing a freshly cleaned car with a microfibre cloth"
               loading="lazy"
               className="h-full w-full object-cover"
             />

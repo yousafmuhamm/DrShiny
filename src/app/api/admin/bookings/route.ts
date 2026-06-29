@@ -10,17 +10,15 @@ import { requireAdminApi } from "@/lib/admin-auth";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { BookingRow } from "@/lib/supabase";
 import {
-  addons,
   availableDates,
-  bookingDurationMinutes,
   candidateStartMinutes,
-  getTier,
   locationTypes,
-  vehicleSizes,
   type VehicleSize,
 } from "@/lib/booking";
 import { calgaryWallToUtc } from "@/lib/time";
 import { upsertCustomerForBooking } from "@/lib/admin-data";
+import { activePricing } from "@/lib/pricing-config";
+import { getPricingConfig } from "@/lib/pricing-data";
 import {
   emailBookingFromRow,
   icsFromRow,
@@ -68,15 +66,16 @@ export async function POST(request: Request) {
   const address = str(body.address);
   const notes = str(body.notes);
   const notify = body.notify !== false;
+  const pricing = activePricing(await getPricingConfig());
   const addonIds = Array.isArray(body.addonIds)
     ? (body.addonIds as unknown[])
         .map((v) => String(v))
-        .filter((id) => addons.some((a) => a.id === id))
+        .filter((id) => pricing.addons.some((a) => a.id === id))
     : [];
 
-  const tier = getTier(tierId);
+  const tier = pricing.services.find((service) => service.id === tierId);
   const location = locationTypes.find((l) => l.id === locationType);
-  if (!tier || !vehicleSizes.some((v) => v.id === vehicle)) {
+  if (!tier || !pricing.vehicleSizes.some((v) => v.id === vehicle)) {
     return NextResponse.json(
       { error: "Choose a service and vehicle size." },
       { status: 400 },
@@ -91,7 +90,12 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  const durationMinutes = bookingDurationMinutes(tierId, addonIds);
+  const durationMinutes =
+    tier.durationMinutes +
+    addonIds.reduce((sum, id) => {
+      const addon = pricing.addons.find((a) => a.id === id);
+      return sum + (addon?.addMinutes ?? 0);
+    }, 0);
   if (!candidateStartMinutes(durationMinutes).includes(startMinutes)) {
     return NextResponse.json(
       { error: "That start time isn't valid for this service." },

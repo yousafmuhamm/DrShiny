@@ -4,6 +4,10 @@ Stock photography from Pexels (free to use, no attribution required —
 credited here as good practice). Replace with the client's own photos
 when available.
 
-- hero-bmw.jpg        — Pexels photo 3892898 (Jibaro Foto)  https://www.pexels.com/photo/3892898/
-- about-headlight.jpg — Pexels photo 4870702                https://www.pexels.com/photo/4870702/
+- hero-detail.jpg     — Still frame from public/videos/hero-detail-01.mp4
+- about-detailing.jpg — Detailing still (client/stock footage), foam-free
 - wheel-wash.jpg      — Pexels photo 32667420               https://www.pexels.com/photo/32667420/
+
+Background videos (public/videos/), downscaled to 1080p and audio-stripped:
+- hero-detail-01.mp4  — Pexels video 6158118  https://www.pexels.com/video/6158118/
+- hero-detail-02.mp4  — Pexels video 6872062  https://www.pexels.com/video/6872062/

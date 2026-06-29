@@ -8,6 +8,8 @@ export type InvoiceSeed = {
   bookingId?: string;
   customerId?: string;
   customerName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
   lineItems: { description: string; quantity: number; unitCents: number }[];
 };
 
@@ -34,6 +36,9 @@ export default function NewInvoiceForm({ seed }: { seed: InvoiceSeed }) {
   const [taxDollars, setTaxDollars] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [notes, setNotes] = useState("");
+  const [customerName, setCustomerName] = useState(seed.customerName ?? "");
+  const [customerEmail, setCustomerEmail] = useState(seed.customerEmail ?? "");
+  const [customerPhone, setCustomerPhone] = useState(seed.customerPhone ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,6 +75,10 @@ export default function NewInvoiceForm({ seed }: { seed: InvoiceSeed }) {
       setError("Add at least one line item with a description and price.");
       return;
     }
+    if (!seed.customerId && !customerEmail.trim()) {
+      setError("Add a customer email so this invoice can be sent.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -79,6 +88,13 @@ export default function NewInvoiceForm({ seed }: { seed: InvoiceSeed }) {
         body: JSON.stringify({
           bookingId: seed.bookingId,
           customerId: seed.customerId,
+          customer: seed.customerId
+            ? undefined
+            : {
+                name: customerName.trim(),
+                email: customerEmail.trim(),
+                phone: customerPhone.trim(),
+              },
           lineItems,
           taxCents,
           dueAt: dueAt || undefined,
@@ -100,6 +116,51 @@ export default function NewInvoiceForm({ seed }: { seed: InvoiceSeed }) {
 
   return (
     <div className="space-y-4">
+      <div className="rounded-xl border border-slate-200 p-4">
+        <div className="mb-3">
+          <h3 className="font-display text-sm font-bold text-navy-900">
+            Customer
+          </h3>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Create a walk-in customer here, or use the customer already attached
+            to this invoice.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className={fieldLabel}>Name</label>
+            <input
+              className={input}
+              value={customerName}
+              disabled={Boolean(seed.customerId)}
+              placeholder="Customer name"
+              onChange={(e) => setCustomerName(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className={fieldLabel}>Email</label>
+            <input
+              type="email"
+              className={input}
+              value={customerEmail}
+              disabled={Boolean(seed.customerId)}
+              placeholder="customer@example.com"
+              onChange={(e) => setCustomerEmail(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className={fieldLabel}>Phone (optional)</label>
+            <input
+              className={input}
+              value={customerPhone}
+              disabled={Boolean(seed.customerId)}
+              placeholder="403-555-0123"
+              onChange={(e) => setCustomerPhone(e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
+
       <div className="space-y-3">
         {lines.map((l, i) => (
           <div key={i} className="grid grid-cols-[1fr_4rem_6rem_2rem] gap-2">

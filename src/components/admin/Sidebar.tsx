@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   GridIcon,
@@ -10,6 +11,7 @@ import {
   ListIcon,
   UsersIcon,
   ReceiptIcon,
+  PricingIcon,
   SettingsIcon,
   LogoutIcon,
   MenuIcon,
@@ -29,6 +31,7 @@ const NAV: NavItem[] = [
   { href: "/admin/bookings", label: "Bookings", icon: ListIcon },
   { href: "/admin/customers", label: "Customers", icon: UsersIcon },
   { href: "/admin/billing", label: "Billing", icon: ReceiptIcon },
+  { href: "/admin/pricing", label: "Pricing", icon: PricingIcon },
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ];
 
@@ -100,19 +103,23 @@ export default function Sidebar({
   );
 
   const brand = (
-    <div className="flex items-center gap-2 px-5 py-5">
-      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500 text-sm font-extrabold text-white">
-        DS
-      </div>
-      <div className="leading-tight">
-        <p className="font-display text-sm font-extrabold text-navy-900">
-          Dr. Shiny
-        </p>
-        <p className="text-[10px] uppercase tracking-widest text-slate-400">
-          Admin
-        </p>
-      </div>
-    </div>
+    <Link
+      href="/admin"
+      onClick={() => setOpen(false)}
+      className="m-3 flex items-center gap-3 rounded-xl bg-navy-900 px-4 py-3"
+    >
+      <Image
+        src="/brand/dr-shiny-logo-white.png"
+        alt="Dr. Shiny"
+        width={1061}
+        height={821}
+        priority
+        className="h-9 w-auto object-contain"
+      />
+      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white/80">
+        Admin
+      </span>
+    </Link>
   );
 
   return (

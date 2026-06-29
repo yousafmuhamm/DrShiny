@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import {
   availableDates,
-  bookingDurationMinutes,
   candidateStartMinutes,
-  getTier,
   minutesToTimeLabel,
 } from "@/lib/booking";
+import { activePricing } from "@/lib/pricing-config";
+import { getPricingConfig } from "@/lib/pricing-data";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { calgaryWallToUtc } from "@/lib/time";
 
@@ -22,7 +22,9 @@ export async function GET(request: Request) {
     .map((s) => s.trim())
     .filter(Boolean);
 
-  if (!getTier(service)) {
+  const pricing = activePricing(await getPricingConfig());
+  const tier = pricing.services.find((s) => s.id === service);
+  if (!tier) {
     return NextResponse.json(
       { error: "Unknown service." },
       { status: 400 },
@@ -35,7 +37,12 @@ export async function GET(request: Request) {
     );
   }
 
-  const durationMinutes = bookingDurationMinutes(service, addonIds);
+  const durationMinutes =
+    tier.durationMinutes +
+    addonIds.reduce((sum, id) => {
+      const addon = pricing.addons.find((a) => a.id === id);
+      return sum + (addon?.addMinutes ?? 0);
+    }, 0);
   const candidates = candidateStartMinutes(durationMinutes);
   const now = Date.now();
 

@@ -97,7 +97,9 @@ const localBusinessSchema = {
     opens: "08:00",
     closes: "21:30",
   },
-  sameAs: [site.social.facebook, site.social.instagram, site.social.google],
+  sameAs: [site.social.facebook, site.social.instagram, site.social.google].filter(
+    Boolean,
+  ),
 };
 
 export default function RootLayout({

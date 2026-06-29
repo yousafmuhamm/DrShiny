@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Button from "@/components/ui/Button";
 import { CheckIcon, CarIcon, SparkleIcon, ShieldIcon } from "@/components/icons";
-import { services, vehicleSizes, type VehicleSize } from "@/lib/site";
+import type { PricingConfig } from "@/lib/pricing-config";
+import type { VehicleSize } from "@/lib/site";
 
 const serviceIcon = {
   wash: CarIcon,
@@ -11,8 +12,9 @@ const serviceIcon = {
   complete: ShieldIcon,
 };
 
-export default function Services() {
+export default function Services({ pricing }: { pricing: PricingConfig }) {
   const [size, setSize] = useState<VehicleSize>("sedan");
+  const { services, vehicleSizes } = pricing;
 
   return (
     <section
