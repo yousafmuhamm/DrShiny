@@ -9,7 +9,7 @@ import {
   ClockIcon,
   CheckCircleIcon,
 } from "@/components/icons";
-import { services, vehicleSizes, site } from "@/lib/site";
+import { services, vehicleSizes, site, shopAddress } from "@/lib/site";
 
 // To go live, create a Formspree form and set NEXT_PUBLIC_FORMSPREE_ENDPOINT
 // (e.g. "https://formspree.io/f/xxxxxxx"). Until then the form runs in demo mode.
@@ -20,7 +20,11 @@ type Status = "idle" | "submitting" | "success" | "error";
 const contactRows = [
   { icon: PhoneIcon, label: site.phoneDisplay, href: site.phoneHref },
   { icon: MailIcon, label: site.email, href: `mailto:${site.email}` },
-  { icon: PinIcon, label: `${site.city}, ${site.region}` },
+  {
+    icon: PinIcon,
+    label: shopAddress,
+    href: `https://maps.google.com/?q=${encodeURIComponent(shopAddress)}`,
+  },
   { icon: ClockIcon, label: site.hours },
 ];
 
@@ -80,6 +84,9 @@ export default function Contact() {
                 {href ? (
                   <a
                     href={href}
+                    {...(href.startsWith("http")
+                      ? { target: "_blank", rel: "noopener noreferrer" }
+                      : {})}
                     className="text-white/85 transition-colors hover:text-teal-300"
                   >
                     {label}

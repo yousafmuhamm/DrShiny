@@ -153,11 +153,12 @@ export const locationTypes: {
 ];
 
 /**
- * Drop-off shop address. Set SHOP_ADDRESS in the environment (or edit this
- * fallback) before launch — it appears in drop-off booking confirmations.
+ * Drop-off shop address. Shown on the contact section, the booking form's
+ * drop-off option, and drop-off booking confirmations. Override with the
+ * SHOP_ADDRESS environment variable if it ever changes.
  */
 export const shopAddress =
-  process.env.SHOP_ADDRESS || "Address provided on confirmation, Calgary, AB";
+  process.env.SHOP_ADDRESS || "158 Osprey Hill Way SW, Calgary";
 
 export type AddonPriceType = "fixed" | "from" | "quote";
 
