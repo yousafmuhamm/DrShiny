@@ -111,17 +111,26 @@ export default async function SettingsPage() {
             subtitle="Packages offered and their booked duration."
           />
           <ul className="divide-y divide-slate-50">
-            {services.map((s) => (
-              <li
-                key={s.id}
-                className="flex items-center justify-between px-5 py-3 text-sm"
-              >
-                <span className="font-medium text-navy-900">{s.name}</span>
-                <span className="text-slate-500">
-                  {minutesToLabel(s.durationMinutes)}
-                </span>
-              </li>
-            ))}
+            {services.map((s) => {
+              const durs = s.durations
+                ? Object.values(s.durations)
+                : [s.durationMinutes];
+              const min = Math.min(...durs);
+              const max = Math.max(...durs);
+              const durationLabel =
+                min === max
+                  ? minutesToLabel(min)
+                  : `${minutesToLabel(min)} – ${minutesToLabel(max)}`;
+              return (
+                <li
+                  key={s.id}
+                  className="flex items-center justify-between px-5 py-3 text-sm"
+                >
+                  <span className="font-medium text-navy-900">{s.name}</span>
+                  <span className="text-slate-500">{durationLabel}</span>
+                </li>
+              );
+            })}
           </ul>
         </Card>
 

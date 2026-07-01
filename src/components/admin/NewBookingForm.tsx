@@ -6,10 +6,11 @@ import {
   availableDates,
   formatDate,
   locationTypes,
-  minutesToTimeLabel,
+  minutesToLabel,
   type LocationType,
   type VehicleSize,
 } from "@/lib/booking";
+import { serviceDurationMinutes } from "@/lib/site";
 import type { PricingConfig } from "@/lib/pricing-config";
 
 type Slot = { startMinutes: number; label: string; available: boolean };
@@ -57,12 +58,14 @@ export default function NewBookingForm({
     addonIds.includes(addon.id),
   );
   const duration =
-    (selectedService?.durationMinutes ?? 0) +
+    (selectedService ? serviceDurationMinutes(selectedService, vehicle) : 0) +
     selectedAddons.reduce((sum, addon) => sum + addon.addMinutes, 0);
   const addonsKey = addonIds.join(",");
 
-  // The availability request we want to be showing results for.
-  const requestKey = date && tierId ? `${date}|${tierId}|${addonsKey}` : "";
+  // The availability request we want to be showing results for. Vehicle is part
+  // of the key because job duration (and slot fit) varies by vehicle size.
+  const requestKey =
+    date && tierId ? `${date}|${tierId}|${vehicle}|${addonsKey}` : "";
 
   // Results tagged with the request key they belong to. Loading is derived by
   // comparing the wanted key against the loaded one, keeping all state writes
@@ -78,6 +81,7 @@ export default function NewBookingForm({
     const qs = new URLSearchParams({
       date,
       service: tierId,
+      vehicle,
       addons: addonsKey,
     });
     fetch(`/api/booking/availability?${qs}`)
@@ -91,7 +95,7 @@ export default function NewBookingForm({
     return () => {
       cancelled = true;
     };
-  }, [requestKey, date, tierId, addonsKey]);
+  }, [requestKey, date, tierId, vehicle, addonsKey]);
 
   const loaded = result.key === requestKey;
   const loadingSlots = Boolean(requestKey) && !loaded;
@@ -235,7 +239,7 @@ export default function NewBookingForm({
         </div>
         <div>
           <label className={label}>
-            Time {duration ? `(${minutesToTimeLabel(duration % 1440)})` : ""}
+            Time {duration ? `(${minutesToLabel(duration)})` : ""}
           </label>
           {loadingSlots ? (
             <p className="py-2 text-sm text-slate-400">Loading…</p>

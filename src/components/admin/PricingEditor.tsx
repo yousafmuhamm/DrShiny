@@ -6,7 +6,7 @@ import type {
   PricingConfig,
   PricingService,
 } from "@/lib/pricing-config";
-import type { AddonPriceType } from "@/lib/site";
+import type { AddonPriceType, VehicleSize } from "@/lib/site";
 
 const input =
   "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30 disabled:bg-slate-50";
@@ -73,6 +73,7 @@ export default function PricingEditor({ initial }: { initial: PricingConfig }) {
           icon: "wash",
           prices: { sedan: 0, suv: 0, truck: 0, minivan: 0 },
           durationMinutes: 120,
+          durations: { sedan: 120, suv: 120, truck: 120, minivan: 120 },
           features: [],
           active: true,
           sortOrder: index,
@@ -207,9 +208,9 @@ export default function PricingEditor({ initial }: { initial: PricingConfig }) {
                 </label>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {config.vehicleSizes.map((vehicle) => (
-                  <div key={vehicle.id}>
+                  <div key={vehicle.id} className="space-y-2">
                     <label className={label}>{vehicle.label}</label>
                     <div className="relative">
                       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
@@ -231,27 +232,34 @@ export default function PricingEditor({ initial }: { initial: PricingConfig }) {
                         }
                       />
                     </div>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        min={0}
+                        aria-label={`${vehicle.label} time in minutes`}
+                        className="w-full rounded-lg border border-slate-200 py-2 pl-3 pr-12 text-sm tabular-nums focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+                        value={service.durations?.[vehicle.id] ?? service.durationMinutes}
+                        onChange={(e) => {
+                          const seeded = Object.fromEntries(
+                            config.vehicleSizes.map((v) => [
+                              v.id,
+                              service.durations?.[v.id] ?? service.durationMinutes,
+                            ]),
+                          ) as Record<VehicleSize, number>;
+                          updateService(index, {
+                            durations: {
+                              ...seeded,
+                              [vehicle.id]: Math.max(0, Number(e.target.value) || 0),
+                            },
+                          });
+                        }}
+                      />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">
+                        min
+                      </span>
+                    </div>
                   </div>
                 ))}
-                <div>
-                  <label className={label}>Time</label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      min={0}
-                      className="w-full rounded-lg border border-slate-200 py-2 pl-3 pr-12 text-sm tabular-nums focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
-                      value={service.durationMinutes}
-                      onChange={(e) =>
-                        updateService(index, {
-                          durationMinutes: Math.max(0, Number(e.target.value) || 0),
-                        })
-                      }
-                    />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">
-                      min
-                    </span>
-                  </div>
-                </div>
               </div>
 
               <div className="flex justify-end">

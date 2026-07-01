@@ -14,7 +14,7 @@ import {
   type VehicleSize,
 } from "@/lib/booking";
 import type { PricingConfig } from "@/lib/pricing-config";
-import { shopAddress } from "@/lib/site";
+import { shopAddress, serviceDurationMinutes } from "@/lib/site";
 import {
   CarIcon,
   CheckIcon,
@@ -89,7 +89,7 @@ export default function BookingFlow({
     .map((id) => addons.find((a) => a.id === id))
     .filter((addon): addon is (typeof addons)[number] => Boolean(addon));
   const durationMinutes =
-    (tier?.durationMinutes ?? 0) +
+    (tier ? serviceDurationMinutes(tier, vehicle) : 0) +
     selectedAddons.reduce((sum, addon) => sum + addon.addMinutes, 0);
   const totalCents = tier
     ? tier.prices[vehicle] * 100 +
@@ -251,7 +251,7 @@ export default function BookingFlow({
                           {formatMoney(s.prices[vehicle] * 100)}
                         </span>
                         <span className="mt-0.5 text-xs font-medium text-navy-900/50">
-                          About {minutesToLabel(s.durationMinutes)}
+                          About {minutesToLabel(serviceDurationMinutes(s, vehicle))}
                         </span>
                         <ul className="mt-3 space-y-1.5">
                           {s.features.slice(0, 3).map((f) => (
@@ -370,6 +370,7 @@ export default function BookingFlow({
                 </p>
                 <DateTimeStep
                   tierId={tierId}
+                  vehicle={vehicle}
                   addonIds={addonIds}
                   value={when}
                   onChange={setWhen}

@@ -7,7 +7,6 @@ import WhyChooseUs from "@/components/sections/WhyChooseUs";
 import Testimonials from "@/components/sections/Testimonials";
 import ServiceArea from "@/components/sections/ServiceArea";
 import Faq from "@/components/sections/Faq";
-import CtaBanner from "@/components/sections/CtaBanner";
 import Contact from "@/components/sections/Contact";
 import Footer from "@/components/sections/Footer";
 import MobileCtaBar from "@/components/MobileCtaBar";
@@ -31,7 +30,6 @@ export default async function Home() {
         <Testimonials />
         <ServiceArea />
         <Faq />
-        <CtaBanner />
         <Contact />
       </main>
       <Footer />

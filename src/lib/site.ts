@@ -17,7 +17,7 @@ export const site = {
   region: "AB",
   regionName: "Alberta",
   country: "CA",
-  hours: "Mon – Sun: 8:00 AM – 9:30 PM",
+  hours: "Mon – Sun: 7:00 AM – 11:30 PM",
   // Paste the full profile URLs when ready. Empty entries are hidden in the UI,
   // so dead "https://facebook.com/" links never ship.
   social: {
@@ -60,11 +60,24 @@ export type Service = {
   icon: "wash" | "deluxe" | "complete";
   /** Base prices keyed by vehicle size. */
   prices: Record<VehicleSize, number>;
-  /** How long the job blocks the calendar, in minutes. */
+  /** How long the job blocks the calendar, in minutes (fallback default). */
   durationMinutes: number;
+  /**
+   * Per-vehicle job duration in minutes. Bigger vehicles usually take longer.
+   * When a vehicle is missing here, `durationMinutes` is used as the fallback.
+   */
+  durations?: Record<VehicleSize, number>;
   features: string[];
   popular?: boolean;
 };
+
+/** Resolve a service's duration for a specific vehicle, with a safe fallback. */
+export function serviceDurationMinutes(
+  service: { durationMinutes: number; durations?: Record<VehicleSize, number> },
+  vehicle: VehicleSize,
+): number {
+  return service.durations?.[vehicle] ?? service.durationMinutes;
+}
 
 export const services: Service[] = [
   {
@@ -72,6 +85,7 @@ export const services: Service[] = [
     name: "Basic Detailing",
     icon: "wash",
     durationMinutes: 180,
+    durations: { sedan: 180, suv: 180, truck: 180, minivan: 180 },
     prices: { sedan: 130, suv: 150, truck: 150, minivan: 170 },
     features: [
       "Full interior vacuum",
@@ -89,6 +103,7 @@ export const services: Service[] = [
     name: "Deluxe Detailing",
     icon: "deluxe",
     durationMinutes: 270,
+    durations: { sedan: 210, suv: 240, truck: 240, minivan: 300 },
     prices: { sedan: 170, suv: 180, truck: 190, minivan: 220 },
     popular: true,
     features: [
@@ -105,6 +120,7 @@ export const services: Service[] = [
     name: "Aloha",
     icon: "complete",
     durationMinutes: 360,
+    durations: { sedan: 360, suv: 360, truck: 360, minivan: 360 },
     prices: { sedan: 235, suv: 245, truck: 255, minivan: 285 },
     features: [
       "Everything in Deluxe Detailing",
@@ -124,10 +140,10 @@ export const services: Service[] = [
  */
 export const businessHours = {
   timeZone: "America/Edmonton",
-  openMinutes: 480,
-  closeMinutes: 1290,
+  openMinutes: 420,
+  closeMinutes: 1410,
   slotStepMinutes: 30,
-  bookingWindowDays: 21,
+  bookingWindowDays: 90,
 } as const;
 
 export type LocationType = "mobile" | "dropoff";

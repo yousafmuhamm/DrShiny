@@ -17,7 +17,7 @@ import {
   type EmailBooking,
 } from "@/lib/email";
 import { upsertCustomerForBooking } from "@/lib/admin-data";
-import { shopAddress } from "@/lib/site";
+import { shopAddress, serviceDurationMinutes } from "@/lib/site";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { verifyTurnstile } from "@/lib/turnstile";
 
@@ -110,7 +110,7 @@ export async function POST(request: Request) {
   }
 
   const durationMinutes =
-    tier.durationMinutes +
+    serviceDurationMinutes(tier, vehicle) +
     selectedAddons.reduce((sum, addon) => sum + addon.addMinutes, 0);
   if (!candidateStartMinutes(durationMinutes).includes(startMinutes)) {
     return NextResponse.json(

@@ -4,6 +4,7 @@ import {
   candidateStartMinutes,
   minutesToTimeLabel,
 } from "@/lib/booking";
+import { serviceDurationMinutes, vehicleSizes, type VehicleSize } from "@/lib/site";
 import { activePricing } from "@/lib/pricing-config";
 import { getPricingConfig } from "@/lib/pricing-data";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
@@ -17,6 +18,10 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const date = searchParams.get("date") ?? "";
   const service = searchParams.get("service") ?? "";
+  const vehicleParam = searchParams.get("vehicle") ?? "";
+  const vehicle: VehicleSize = vehicleSizes.some((v) => v.id === vehicleParam)
+    ? (vehicleParam as VehicleSize)
+    : "sedan";
   const addonIds = (searchParams.get("addons") ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -38,7 +43,7 @@ export async function GET(request: Request) {
   }
 
   const durationMinutes =
-    tier.durationMinutes +
+    serviceDurationMinutes(tier, vehicle) +
     addonIds.reduce((sum, id) => {
       const addon = pricing.addons.find((a) => a.id === id);
       return sum + (addon?.addMinutes ?? 0);

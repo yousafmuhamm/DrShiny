@@ -33,6 +33,9 @@ function validatePricingConfig(config: PricingConfig): string | null {
       if ((service.prices[vehicleId] ?? 0) < 0) {
         return "Service prices cannot be negative.";
       }
+      if ((service.durations?.[vehicleId] ?? 0) < 0) {
+        return "Service minutes cannot be negative.";
+      }
     }
   }
   for (const addon of config.addons) {

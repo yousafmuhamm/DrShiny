@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { availableDates, formatDate } from "@/lib/booking";
+import { useEffect, useMemo, useState } from "react";
+import { availableDates, formatDate, toISODate } from "@/lib/booking";
+import type { VehicleSize } from "@/lib/site";
 
 type Slot = { startMinutes: number; label: string; available: boolean };
 
@@ -9,6 +10,7 @@ export type DateTimeValue = { date: string; startMinutes: number | null };
 
 type DateTimeStepProps = {
   tierId: string;
+  vehicle: VehicleSize;
   addonIds: string[];
   value: DateTimeValue;
   onChange: (value: DateTimeValue) => void;
@@ -16,6 +18,7 @@ type DateTimeStepProps = {
 
 export default function DateTimeStep({
   tierId,
+  vehicle,
   addonIds,
   value,
   onChange,
@@ -24,8 +27,10 @@ export default function DateTimeStep({
   const { date, startMinutes } = value;
   const addonsKey = addonIds.join(",");
 
-  // The request we want to be showing results for.
-  const requestKey = date && tierId ? `${date}|${tierId}|${addonsKey}` : "";
+  // The request we want to be showing results for. Vehicle is part of the key
+  // because job duration (and therefore slot fit) varies by vehicle size.
+  const requestKey =
+    date && tierId ? `${date}|${tierId}|${vehicle}|${addonsKey}` : "";
 
   // Availability results, tagged with the request key they belong to. Loading
   // is derived by comparing the wanted key against the loaded one — this keeps
@@ -41,7 +46,7 @@ export default function DateTimeStep({
 
     const controller = new AbortController();
     let cancelled = false;
-    const params = new URLSearchParams({ date, service: tierId });
+    const params = new URLSearchParams({ date, service: tierId, vehicle });
     if (addonsKey) params.set("addons", addonsKey);
 
     fetch(`/api/booking/availability?${params.toString()}`, {
@@ -64,7 +69,7 @@ export default function DateTimeStep({
       cancelled = true;
       controller.abort();
     };
-  }, [requestKey, date, tierId, addonsKey]);
+  }, [requestKey, date, tierId, vehicle, addonsKey]);
 
   const loaded = result.key === requestKey;
   const loading = Boolean(requestKey) && !loaded;
@@ -85,35 +90,18 @@ export default function DateTimeStep({
 
   return (
     <div className="mt-5">
-      {/* Date chips */}
+      {/* Date calendar */}
       <p className="mb-2 text-sm font-medium text-navy-900/80">Choose a date</p>
-      <div className="flex gap-2 overflow-x-auto pb-2">
-        {dates.map((d) => {
-          const selected = d === date;
-          return (
-            <button
-              key={d}
-              type="button"
-              onClick={() => onChange({ date: d, startMinutes: null })}
-              aria-pressed={selected}
-              className={`shrink-0 rounded-xl border px-4 py-2.5 text-center text-sm transition-colors ${
-                selected
-                  ? "border-teal-500 bg-teal-500 text-white shadow"
-                  : "border-navy-900/10 bg-white text-navy-900/75 hover:border-teal-500/50"
-              }`}
-            >
-              <span className="block font-display text-xs font-bold uppercase tracking-wide">
-                {formatDate(d)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <CalendarPicker
+        selected={date}
+        bookable={dates}
+        onSelect={(iso) => onChange({ date: iso, startMinutes: null })}
+      />
 
       {/* Time slots */}
       <div className="mt-5">
         <p className="mb-2 text-sm font-medium text-navy-900/80">
-          Choose a start time
+          {date ? `Choose a start time · ${formatDate(date)}` : "Choose a start time"}
         </p>
 
         {!date ? (
@@ -167,5 +155,140 @@ export default function DateTimeStep({
         )}
       </div>
     </div>
+  );
+}
+
+const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const monthFmt = new Intl.DateTimeFormat("en-CA", {
+  month: "long",
+  year: "numeric",
+});
+
+/**
+ * Month-grid date picker. Only dates in `bookable` (the booking window,
+ * starting tomorrow) are selectable; month navigation is clamped to that range.
+ */
+function CalendarPicker({
+  selected,
+  bookable,
+  onSelect,
+}: {
+  selected: string;
+  bookable: string[];
+  onSelect: (iso: string) => void;
+}) {
+  const bookableSet = useMemo(() => new Set(bookable), [bookable]);
+  const [minY, minM] = bookable[0].split("-").map(Number);
+  const [maxY, maxM] = bookable[bookable.length - 1].split("-").map(Number);
+  const minIndex = minY * 12 + (minM - 1);
+  const maxIndex = maxY * 12 + (maxM - 1);
+
+  // View anchor (first of month), starting on the selected date's month or the
+  // first bookable month. Only set once — navigating stays within the range.
+  const [view, setView] = useState(() => {
+    const base = selected && bookableSet.has(selected) ? selected : bookable[0];
+    const [y, m] = base.split("-").map(Number);
+    return { y, m: m - 1 };
+  });
+
+  const viewIndex = view.y * 12 + view.m;
+  const prevDisabled = viewIndex <= minIndex;
+  const nextDisabled = viewIndex >= maxIndex;
+
+  function shift(delta: number) {
+    setView((v) => {
+      const d = new Date(v.y, v.m + delta, 1);
+      return { y: d.getFullYear(), m: d.getMonth() };
+    });
+  }
+
+  const firstWeekday = new Date(view.y, view.m, 1).getDay();
+  const daysInMonth = new Date(view.y, view.m + 1, 0).getDate();
+  const cells: (string | null)[] = [];
+  for (let i = 0; i < firstWeekday; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push(toISODate(new Date(view.y, view.m, d)));
+  }
+
+  return (
+    <div className="rounded-2xl bg-white p-4 ring-1 ring-navy-900/10">
+      <div className="mb-3 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => shift(-1)}
+          disabled={prevDisabled}
+          aria-label="Previous month"
+          className="grid h-9 w-9 place-items-center rounded-lg text-navy-900/70 transition-colors hover:bg-navy-900/5 disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <Chevron dir="left" />
+        </button>
+        <span className="font-display text-sm font-bold uppercase tracking-wide text-navy-900">
+          {monthFmt.format(new Date(view.y, view.m, 1))}
+        </span>
+        <button
+          type="button"
+          onClick={() => shift(1)}
+          disabled={nextDisabled}
+          aria-label="Next month"
+          className="grid h-9 w-9 place-items-center rounded-lg text-navy-900/70 transition-colors hover:bg-navy-900/5 disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <Chevron dir="right" />
+        </button>
+      </div>
+
+      <div className="mb-1 grid grid-cols-7 gap-1 text-center">
+        {WEEKDAYS.map((w) => (
+          <span
+            key={w}
+            className="py-1 text-xs font-semibold uppercase text-navy-900/40"
+          >
+            {w}
+          </span>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-1">
+        {cells.map((iso, i) => {
+          if (!iso) return <span key={`blank-${i}`} />;
+          const day = Number(iso.split("-")[2]);
+          const selectable = bookableSet.has(iso);
+          const isSelected = iso === selected;
+          return (
+            <button
+              key={iso}
+              type="button"
+              disabled={!selectable}
+              aria-pressed={isSelected}
+              onClick={() => onSelect(iso)}
+              className={`grid aspect-square place-items-center rounded-lg text-sm font-medium transition-colors ${
+                isSelected
+                  ? "bg-teal-500 text-white shadow"
+                  : selectable
+                    ? "text-navy-900/80 hover:bg-teal-500/10 hover:text-teal-700"
+                    : "cursor-not-allowed text-navy-900/20"
+              }`}
+            >
+              {day}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Chevron({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+    >
+      <path d={dir === "left" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
+    </svg>
   );
 }

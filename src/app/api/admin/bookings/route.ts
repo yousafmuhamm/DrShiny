@@ -15,6 +15,7 @@ import {
   locationTypes,
   type VehicleSize,
 } from "@/lib/booking";
+import { serviceDurationMinutes } from "@/lib/site";
 import { calgaryWallToUtc } from "@/lib/time";
 import { upsertCustomerForBooking } from "@/lib/admin-data";
 import { activePricing } from "@/lib/pricing-config";
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
     );
   }
   const durationMinutes =
-    tier.durationMinutes +
+    serviceDurationMinutes(tier, vehicle) +
     addonIds.reduce((sum, id) => {
       const addon = pricing.addons.find((a) => a.id === id);
       return sum + (addon?.addMinutes ?? 0);
